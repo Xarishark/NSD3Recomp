@@ -241,10 +241,10 @@ static void Default(const wchar_t * name, const wchar_t * sub)
 
 // Under RecompLauncher (RECOMPLAUNCHER_DATA set), before each start: the game folder's list of
 // the archives' paths, written again from the copy the launcher passes (--game=, --update=) by
-// tools/ps4/ps4game.py --list, as the setup step wrote it. A copy the player moved and picked
+// tools/ps4/ps4game.py --refresh, as the setup step wrote it. A copy the player moved and picked
 // again is then read from its new place, and the game's folder holds no links to copy when it
 // moves. Its output goes to the game's log.
-static void ListCopy(int argc, wchar_t ** argv, HANDLE out)
+static DWORD ListCopy(int argc, wchar_t ** argv, HANDLE out)
 {
     const wchar_t * game = NULL;
     const wchar_t * update = NULL;
@@ -263,14 +263,14 @@ static void ListCopy(int argc, wchar_t ** argv, HANDLE out)
     if (!GetEnvironmentVariableW(L"RECOMPLAUNCHER_DATA", NULL, 0) || !game || !*game
         || !GetEnvironmentVariableW(L"D3_GAME_DIR", folder, LONG_PATH))
     {
-        return;
+        return 0;
     }
     _snwprintf(python, LONG_PATH, L"%ls\\toolchain\\python\\python.exe", g_here);
     _snwprintf(script, LONG_PATH, L"%ls\\src\\recomp\\tools\\ps4\\ps4game.py", g_here);
     line[0] = 0;
     AppendArg(line, 32768, python);
     AppendArg(line, 32768, script);
-    AppendArg(line, 32768, L"--list");
+    AppendArg(line, 32768, L"--refresh");
     AppendArg(line, 32768, L"--ps4");
     AppendArg(line, 32768, game);
     if (update && *update)
@@ -283,7 +283,7 @@ static void ListCopy(int argc, wchar_t ** argv, HANDLE out)
     // The list in UTF-8, as the setup step writes it.
     SetEnvironmentVariableW(L"PYTHONUTF8", L"1");
     SetEnvironmentVariableW(L"PYTHONDONTWRITEBYTECODE", L"1");
-    Run(python, line, g_here, out, out);
+    return Run(python, line, g_here, out, out);
 }
 
 // A Switch build (<data>\build\switch.txt, written by the setup step), before each start: the
@@ -1724,7 +1724,16 @@ static int Play(int argc, wchar_t ** argv)
         free(release);
         WriteUtf8(out, head);
     }
-    ListCopy(argc, argv, out == INVALID_HANDLE_VALUE ? NULL : out);
+    DWORD code = ListCopy(argc, argv, out == INVALID_HANDLE_VALUE ? NULL : out);
+    if (code != 0)
+    {
+        if (out != INVALID_HANDLE_VALUE)
+        {
+            CloseHandle(out);
+        }
+        Message(L"Could not read your game and update folders. See d3.log for details.");
+        return (int)code;
+    }
     TranslateShaders(out == INVALID_HANDLE_VALUE ? NULL : out);
 
     line[0] = 0;
@@ -1740,7 +1749,6 @@ static int Play(int argc, wchar_t ** argv)
     // The game's "Restart now" (src/host/restart.cpp) ends with this code once it has saved;
     // it is started again, into the same log.
     SetEnvironmentVariableW(L"NSD3RECOMP_RESTART_CODE", L"75");
-    DWORD code;
     while ((code = Run(exe, line, g_data, out == INVALID_HANDLE_VALUE ? NULL : out,
                        out == INVALID_HANDLE_VALUE ? NULL : out)) == 75)
     {

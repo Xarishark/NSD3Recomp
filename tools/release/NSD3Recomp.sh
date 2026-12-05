@@ -262,11 +262,14 @@ ${hint:-}" || true
         count=$((count - 1))
     done
     # Under RecompLauncher: the game folder's list of the archives' paths, written again from the
-    # copy it passes, as the setup step wrote it (tools/ps4/ps4game.py --list), so a copy the
+    # copy it passes, as the setup step wrote it (tools/ps4/ps4game.py --refresh), so a copy the
     # player moved and picked again is read from its new place.
     if [ -n "$RECOMPLAUNCHER_DATA" ] && [ -n "$game" ] && [ -x "$python" ]; then
-        "$python" "$here/src/recomp/tools/ps4/ps4game.py" --list --ps4 "$game" ${update:+--ps4 "$update"} \
-            --out "$D3_GAME_DIR" >"$data/logs/d3.log" 2>&1
+        if ! "$python" "$here/src/recomp/tools/ps4/ps4game.py" --refresh --ps4 "$game" ${update:+--ps4 "$update"} \
+            --out "$D3_GAME_DIR" >"$data/logs/d3.log" 2>&1; then
+            message error "Could not read your game and update folders. See $data/logs/d3.log for details." || true
+            return 1
+        fi
     fi
     # A Switch build: the shaders the game met last time are translated now, so they draw.
     if [ -f "$data/build/switch.txt" ] && [ -x "$python" ]; then

@@ -143,7 +143,7 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(REPO, 'tools', 'port10'))
 sys.path.insert(0, os.path.join(REPO, 'tools'))
 import texture as T  # noqa: E402
-from cpk import CPK, read_toc  # noqa: E402
+from cpk import CPK, has_cpk_header, read_toc  # noqa: E402
 import make_pack_archive as packfile  # noqa: E402
 
 ARCHIVES = ['Act1', 'Act2', 'Act3', 'Act4', 'Act5', 'ClientCommon', 'Common', 'CoreCommon', 'ServerCommon']
@@ -207,19 +207,22 @@ class Archives:
         return c.info(c.index[name.lower()])[1]
 
 
-def game_folders(paths):
+def game_folders(paths, *, find_neighbor=True):
     """The game folders under each path, base game first: a path holding CPKs/ is one; a path
     without one gives each folder inside it that holds CPKs/ (a base game and its update side
-    by side), the ones holding an Update/ folder (patches) last. With no update among them, the
-    update's folder beside the game (CUSA00242-patch, ...) comes last, when there is one."""
+    by side), with the base first. An already-current merged game needs no other folders from that
+    parent. With no update among them, find it beside the game unless the caller will supply it."""
     out = []
     for p in paths:
         if os.path.isdir(os.path.join(p, 'CPKs')):
             out.append(p)
             continue
         subs = sorted(os.path.join(p, d) for d in os.listdir(p) if os.path.isdir(os.path.join(p, d, 'CPKs')))
-        out += sorted(subs, key=lambda d: os.path.isdir(os.path.join(d, 'Update', 'CPKs')))
-    if out and not any(has_update(d) for d in out):
+        ordered = sorted(subs, key=lambda d: (not is_base_game(d, read_sfo(d)), has_update(d)))
+        if ordered and has_last_patch(ordered[:1]):
+            ordered = ordered[:1]
+        out.extend(ordered)
+    if find_neighbor and out and not any(has_update(d) for d in out):
         out += [d for d in (patch_beside(d) for d in out) if d and d not in out][:1]
     return out
 
@@ -231,6 +234,17 @@ PATCH_SUFFIXES = ('-patch', '-update', '_patch', '_update')
 
 def has_update(folder):
     return os.path.isdir(os.path.join(folder, 'Update', 'CPKs'))
+
+
+def is_base_game(folder, sfo):
+    """Identify a base dump when the metadata is missing or belongs to the patch."""
+    category = str((sfo or {}).get('CATEGORY', ''))
+    if category == 'gd':
+        return True
+    if category.startswith('gp') and not has_update(folder):
+        return False
+    names = ('Common', 'CoreCommon', 'Act1', 'Act2', 'Act3', 'Act4', 'Act5')
+    return all(has_cpk_header(os.path.join(folder, 'CPKs', name + '.cpk')) for name in names)
 
 
 # The PS4 releases the game is built from: the American (CUSA00242) and European (CUSA00433)
@@ -246,8 +260,9 @@ def has_last_patch(folders):
     """Whether any of the folders' Update/CPKs holds the 2.7.7 patch (compared without case)."""
     for f in folders:
         try:
-            if any(n.lower() == LAST_PATCH.lower() for n in os.listdir(os.path.join(f, 'Update', 'CPKs'))):
-                return True
+            with os.scandir(os.path.join(f, 'Update', 'CPKs')) as archives:
+                if any(a.name.lower() == LAST_PATCH.lower() and has_cpk_header(a.path) for a in archives):
+                    return True
         except OSError:
             pass
     return False
@@ -289,8 +304,8 @@ def patch_beside(game):
 def read_sfo(folder):
     """sce_sys/param.sfo's values ({'TITLE_ID': 'CUSA00242', 'CATEGORY': 'gd', 'APP_VER':
     '01.00', ...}), or None when the folder has none or it can't be read. CATEGORY is gd for a
-    game and gp for its update. A dump with the update copied over the game keeps the game's
-    param.sfo (gd, 01.00), so its Update/CPKs, not APP_VER, says it has the update."""
+    game and gp for its update. A merged dump can carry either param.sfo. Its archives are
+    what tell whether it contains the game and its update."""
     try:
         with open(os.path.join(folder, 'sce_sys', 'param.sfo'), 'rb') as f:
             data = f.read(1 << 16)

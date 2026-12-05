@@ -109,7 +109,9 @@ a bug report.
 RecompLauncher installs and starts recompiled games. If you use it:
 
 1. Install NSD3Recomp from RecompLauncher.
-2. It asks for two folders: pick your PS4 game folder, then its update folder.
+2. Pick your PS4 game folder. In **Add-ons**, choose its update folder if it is stored separately
+   somewhere else. Leave the input empty if the update is merged into the game or sits beside it
+   as a `-patch` or `-UPDATE` folder.
 3. Press **Set Up**, and wait for it to finish.
 4. Press **Play**.
 

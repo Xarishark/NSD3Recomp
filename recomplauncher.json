@@ -15,8 +15,8 @@
     {
       "id": "update",
       "role": "update",
-      "label": "For a PS4 copy, its last update (game version 2.7.7; update 1.47 for CUSA00242), if you keep it apart from the game: the folder with eboot.bin, sce_sys, CPKs and Update, such as CUSA00242-patch.",
-      "help": "Leave it out if the update is already copied into your game folder, or sits beside it as CUSA00242-patch or CUSA00242-UPDATE (CUSA00433-patch for the European copy): setup finds it there.",
+      "label": "PS4 update to game version 2.7.7",
+      "help": "Choose the folder containing Update/CPKs if you keep it elsewhere. Leave this empty if the update is merged or sits beside the game as a -patch or -UPDATE folder.",
       "optional": true,
       "formats": [{ "type": "folder" }],
       "check": { "file": "eboot.bin", "ids": ["CUSA00242", "CUSA00433"] }

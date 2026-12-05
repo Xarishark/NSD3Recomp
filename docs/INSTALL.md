@@ -148,8 +148,9 @@ anyway**). The release's programs aren't signed.
    here**, or run `tar -xJf NSD3Recomp-*-linux-x64.tar.xz -C ~/Games`.
 3. Start **`NSD3Recomp.sh`**: double-click it (choose **Execute** or **Run** if your file
    manager asks), or run `./NSD3Recomp.sh` in a terminal.
-4. It explains what it needs, then asks for your **PS4 game folder** and its **update
-   folder** and sets up. A progress window (or the terminal) shows each step.
+4. Choose your **PS4 game folder**. Setup asks for the **update folder** if the update is
+   separate and setup cannot find it beside the game. A progress window (or the terminal)
+   shows each step.
 5. When setup finishes, the game starts. From then on, `NSD3Recomp.sh` plays it.
 
 From a terminal you can give the folders yourself, which is also how to run setup over SSH:
@@ -191,8 +192,8 @@ them rather than playing from the USB drive, since the game reads them every tim
 
 1. In Dolphin, open the unpacked `NSD3Recomp-<version>` folder and double-click
    **`NSD3Recomp.sh`**. If asked, choose **Execute**.
-2. Read the first message and press **OK**. Then pick your PS4 game folder (the one holding
-   `eboot.bin` and `CPKs`), then its update folder.
+2. Read the first message and press **OK**. Pick your PS4 game folder (the one holding
+   `eboot.bin` and `CPKs`). Pick its update folder if setup asks for it.
 3. A progress window shows each step. The Deck needs roughly half an hour to an hour; keep
    it plugged in and awake (Steam's **Settings > Power**, or just leave the screen on).
 4. When it's done, the game starts. Quit it from its main menu (**Exit Game**) or press
@@ -235,10 +236,9 @@ For a Mac with Apple silicon (M1 or newer) and macOS 14 Sonoma or newer.
    run the build tools inside it one at a time. Clear that mark on the folder once: in
    Terminal, type `xattr -dr com.apple.quarantine ` (with the space), drag the folder onto the
    window, and press Return.
-4. Double-click **`NSD3Recomp.command`**. It opens in Terminal and asks for your **PS4 game
-   folder** and its **update folder** (drag each folder onto the window and press Return),
-   then sets up. When setup finishes, the game starts. From then on, `NSD3Recomp.command`
-   plays it.
+4. Double-click **`NSD3Recomp.command`**. Drag your **PS4 game folder** onto the Terminal
+   window and press Return. Do the same for the **update folder** if setup asks for it.
+   When setup finishes, the game starts. From then on, `NSD3Recomp.command` plays it.
 
 From Terminal you can give the folders yourself:
 
@@ -253,7 +253,8 @@ The game draws with Metal and carries SDL inside it, so nothing else needs insta
 [RecompLauncher](https://recomplauncher.com/game/nsd3recomp) installs and updates releases for
 you. Install NSD3Recomp from it, then pick your copy:
 
-- **PS4**: your game folder and its update folder.
+- **PS4**: your game folder. Leave the update input empty if the update is already merged
+  into the game or sits beside it as `CUSA00242-patch` or `CUSA00242-UPDATE`.
 - **Switch** (release v0.4.3 or newer): your extracted folder or your `.nup`, with no update.
 
 Press **Set Up**, then **Play**. It keeps the game's files in its own data folder instead of
@@ -347,10 +348,13 @@ holds `Patch2_7_7.cpk`. Setup says so if it's missing or older.
 
 Setup accepts the update in three ways: picked as its own folder; beside the game as
 `CUSA00242-patch` (or `CUSA00242-UPDATE`, `CUSA00433-patch`), where it finds it without being
-asked; or already copied into the game folder. It reads each folder's `sce_sys/param.sfo` and
-stops if the update was picked as the game, a game was picked as the update, or the update is
-for the other region's copy. The game reads the English (`enUS`) archives, so setup also stops
-if your copy has none, and lists the languages it found.
+asked; or already copied into the game folder. A merged folder needs both the base game's core
+and Act archives in `CPKs` and the update archives in `Update/CPKs`. It can keep either copy's
+`sce_sys/param.sfo`. If that file is missing or describes a patch, setup looks for the base
+archives before accepting the folder as the game. The game reads the English (`enUS`) archives,
+so setup also stops if your copy has none, and lists the languages it found.
+When a parent contains a merged game with the 2.7.7 patch, setup uses that merged folder on
+its own. If you choose a separate update explicitly, it must also contain the 2.7.7 patch.
 
 **Setup stopped.** The last lines it printed say why; everything it printed is in
 `recompdata/logs/setup.log` on Linux, or in the console on Windows. Running setup again

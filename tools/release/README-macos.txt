@@ -24,10 +24,10 @@ Everything else the build needs is in toolchain/.
 
 With RecompLauncher
 -------------------
-Install it from RecompLauncher, pick your PS4 game folder and its update folder, and press
-Set Up. Pick the CUSA00242 (or CUSA00433) folder itself as the game. You can leave the update
-out when it sits beside the game as CUSA00242-patch, or is already copied into the game
-folder. The first setup takes from a few minutes to an hour or more. Then press Play.
+Install it from RecompLauncher and pick CUSA00242 (or CUSA00433) as the game. Leave the update
+input empty when it sits beside the game as a -patch or -UPDATE folder, or is already copied
+into the game folder. Press Set Up. The first setup takes from a few minutes to an hour or more.
+Then press Play.
 
 Without it
 ----------

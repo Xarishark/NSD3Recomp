@@ -22,7 +22,8 @@ later run replaces only its own. If that fails too (the archives are on another 
 archive and where it goes is listed in OUT/ps4game-files.txt, and the game reads the archives
 from where they are (src/nn/fs/fs.cpp follows that list).
 
-With --list it makes that list and no links.
+With --list it makes that list and no links. --refresh rechecks the player's selected copy
+before replacing the list at Play.
 RecompLauncher's setup and Play use it (tools/release.py, tools/release/launcher.c and
 NSD3Recomp.sh): Play writes the list again from the copy the launcher passes, so a copy the
 player moved and picked again is read from its new place, and moving the game copies no
@@ -123,14 +124,27 @@ def list_in_place(folders, out, romfs):
     return sum(len(c) for _, c in places)
 
 
+def refresh_folders(game, update):
+    # Setup already checks its resolved folders. Play gets the player's original selections,
+    # which may have changed on disk since setup.
+    from release import Stop, copy_folders, switch_copy
+    try:
+        switch = switch_copy(game, update)
+        if switch:
+            return [os.path.join(switch, 'romfs')]
+        return copy_folders(game, update)
+    except Stop:
+        raise SystemExit(1) from None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--ps4', action='append', default=[], required=True,
                     help='your PS4 copy (as for ps4pack.py): the base game and the update')
     ap.add_argument('--out', required=True, help='the game folder to make (set D3_GAME_DIR to it)')
-    ap.add_argument('--list', action='store_true',
-                    help='make no links: list the archives in OUT/%s (RecompLauncher: a moved copy is '
-                         'then read from its new place, and moving the game copies no archives)' % LISTED)
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument('--list', action='store_true', help='list the resolved archives without making links')
+    mode.add_argument('--refresh', action='store_true', help='check the selected copy and refresh the list for Play')
     a = ap.parse_args()
     # A .nup (the Switch copy kept in one file) is unpacked by the setup (tools/release.py) into
     # the data folder, and the game folder was made from there: nothing of it to list again.
@@ -138,12 +152,17 @@ def main():
     if nups and len(nups) == len(a.ps4):
         print('%s: the game reads the archives the setup unpacked from %s' % (a.out, nups[0]))
         return
-    folders = game_folders(a.ps4)
+    if a.refresh:
+        if len(a.ps4) > 2:
+            ap.error('--refresh takes a game folder and at most one update folder')
+        folders = refresh_folders(a.ps4[0], a.ps4[1] if len(a.ps4) == 2 else None)
+    else:
+        folders = game_folders(a.ps4)
     if not folders:
         ap.error('--ps4 must name a folder holding CPKs/, or one holding such folders (base game and update)')
     out = os.path.abspath(a.out)
     romfs = os.path.join(out, 'romfs')
-    if a.list:
+    if a.list or a.refresh:
         n = list_in_place(folders, out, romfs)
         print('%s: the game reads the %d archives from where they are (%s)' % (out, n, os.path.join(out, LISTED)))
         return
