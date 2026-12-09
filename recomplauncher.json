@@ -214,7 +214,6 @@
       "defaults": { "discord": "1" }
     }
   ],
-  "saves": ["{data}/switch/saves", "{data}/ps4/saves"],
   "folders": {
     "saves": [{ "path": "{data}/switch/saves", "if": "{data}/switch/built.txt" }, { "path": "{data}/ps4/saves" }],
     "logs": [{ "path": "{data}/switch/logs", "if": "{data}/switch/built.txt" }, { "path": "{data}/ps4/logs" }]
