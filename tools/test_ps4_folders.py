@@ -73,7 +73,7 @@ class PS4FoldersTest(unittest.TestCase):
                 return None, out.getvalue()
 
     def base_archives(self, folder):
-        for name in ("Common", "CoreCommon", "Act1", "Act2", "Act3", "Act4", "Act5"):
+        for name in ("Common", "CoreCommon", "ClientCommon", "ServerCommon", "Act1", "Act2", "Act3", "Act4", "Act5"):
             (Path(folder) / "CPKs" / f"{name}.cpk").write_bytes(archive_header())
 
     def switch_with_packs(self):
@@ -522,6 +522,36 @@ class SwitchFolderTest(unittest.TestCase):
         archive = game / "romfs" / "Update" / "CPKs" / "Patch2_7_7.cpk"
         self.assertIn(f"romfs/Update/CPKs/Patch2_7_7.cpk\t{archive}", lines)
 
+    def test_play_refresh_says_when_listed_archives_are_gone(self):
+        # Issue 290: a .nup's unpacked copy deleted after setup. Play's refresh lists nothing
+        # again for a .nup, so it checks the list and stops with what is missing, before the
+        # game stops at "Game check failed: line 7982" with no word.
+        game = Path(self.switch())
+        listing = self.root / "runtime"
+        list_in_place([str(game / "romfs")], str(listing), str(listing / "romfs"))
+        nup_file = self.root / "copy.nup"
+        nup_file.write_bytes(b"NUP0")
+        args = [sys.executable, "-B", str(HERE / "ps4" / "ps4game.py"), "--refresh",
+                "--ps4", str(nup_file), "--out", str(listing)]
+        fine = subprocess.run(args, capture_output=True, text=True)
+        self.assertEqual(fine.returncode, 0, fine.stdout + fine.stderr)
+        (game / "romfs" / "CPKs" / "Common.cpk").unlink()
+        gone = subprocess.run(args, capture_output=True, text=True)
+        self.assertEqual(gone.returncode, 1, gone.stdout + gone.stderr)
+        self.assertIn(f"{game / 'romfs' / 'CPKs' / 'Common.cpk'} is missing", gone.stdout)
+
+    def test_play_refresh_says_when_copy_has_no_first_archives(self):
+        game = Path(self.switch())
+        (game / "romfs" / "CPKs" / "ClientCommon.cpk").unlink()
+        (game / "romfs" / "CPKs" / "Common.cpk").rename(game / "romfs" / "CPKs" / "common.cpk")
+        listing = self.root / "runtime"
+        args = [sys.executable, "-B", str(HERE / "ps4" / "ps4game.py"), "--refresh",
+                "--ps4", str(game), "--out", str(listing)]
+        result = subprocess.run(args, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        # Another case is found all the same (the game looks it up in any case on Windows and macOS).
+        self.assertIn("your copy has no ClientCommon.cpk (its CPKs folder)", result.stdout)
+
     def switch(self, magic=b"NSO0", last_patch=True, langs=("enUS",), romfs=True):
         d = self.root / "Diablo III 2.7.7"
         (d / "exefs").mkdir(parents=True)
@@ -531,6 +561,8 @@ class SwitchFolderTest(unittest.TestCase):
             (d / "romfs" / "Update" / "CPKs").mkdir(parents=True)
             for lang in langs:
                 (d / "romfs" / "CPKs" / f"{lang}_Common.cpk").touch()
+            for name in ("Common", "CoreCommon", "ClientCommon", "ServerCommon"):
+                (d / "romfs" / "CPKs" / f"{name}.cpk").write_bytes(archive_header())
             patch = "Patch2_7_7.cpk" if last_patch else "Patch2_7_6.cpk"
             (d / "romfs" / "Update" / "CPKs" / patch).write_bytes(archive_header())
         return str(d)

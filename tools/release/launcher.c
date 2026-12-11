@@ -2238,7 +2238,9 @@ static int Play(int argc, wchar_t ** argv)
         {
             CloseHandle(out);
         }
-        Message(L"Could not read your game and update folders. See d3.log for details.");
+        Message(L"Could not read your game's archives from your copy: it was moved or deleted since setup, or is not "
+                L"the whole copy. d3.log (in the logs folder) says why. Put the copy back, or pick where it "
+                L"is now and run the setup again.");
         return (int)code;
     }
     TranslateShaders(out == INVALID_HANDLE_VALUE ? NULL : out);

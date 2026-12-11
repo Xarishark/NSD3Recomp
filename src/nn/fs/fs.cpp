@@ -152,6 +152,37 @@ const std::map<std::string, std::string> & Listed()
     return *listed;
 }
 
+#if defined(_WIN32) || defined(__APPLE__)
+std::string Lower(std::string s)
+{
+    for (char & c : s)
+    {
+        if (c >= 'A' && c <= 'Z')
+        {
+            c = (char)(c - 'A' + 'a');
+        }
+    }
+    return s;
+}
+
+// The listed archive for a path, its letters' case aside. Windows and macOS find files in any
+// case, so a copy whose archives were named in another case (common.cpk) played when the game
+// folder linked them; the list is looked up the same way (issue 290).
+const std::string * ListedAnyCase(const std::string & path)
+{
+    static const std::map<std::string, std::string> * lower = [] {
+        auto * m = new std::map<std::string, std::string>;
+        for (const auto & kv : Listed())
+        {
+            m->emplace(Lower(kv.first), kv.second);
+        }
+        return m;
+    }();
+    auto found = lower->find(Lower(path));
+    return found == lower->end() ? nullptr : &found->second;
+}
+#endif
+
 // "data:/a/b" -> "<folder of data>/a/b". False if the mount name is unknown.
 bool Resolve(const char * path, std::string * out)
 {
@@ -184,6 +215,12 @@ bool Resolve(const char * path, std::string * out)
         {
             *out = found->second;
         }
+#if defined(_WIN32) || defined(__APPLE__)
+        else if (const std::string * src = ListedAnyCase(Slashes(*out)))
+        {
+            *out = *src;
+        }
+#endif
     }
     return true;
 }
@@ -229,6 +266,35 @@ extern "C" bool d3_game_has_file(const char * relative)
     }
     struct stat st;
     return stat(full.c_str(), &st) == 0;
+}
+
+// The game could not open one of its first archives (SNOFiles.cpp sReportMpqOpenError, patched
+// in cmake/DecompSources.cmake), and stops next with "Game check failed: line 7982": which
+// archive, and where it was looked for, so the log says what to fix (issue 290).
+extern "C" void d3_report_archive_error(const char * path)
+{
+    std::string resolved;
+    if (!path || !Resolve(path, &resolved))
+    {
+        fprintf(stderr, "fs: could not open the game's archive %s (no such folder mounted)\n", path ? path : "?");
+        return;
+    }
+    struct stat st;
+    const bool there = stat(resolved.c_str(), &st) == 0;
+    fprintf(stderr, "fs: could not open the game's archive %s: %s %s\n", path, resolved.c_str(),
+            there ? "is there but could not be read (an incomplete or damaged copy?)" : "is missing");
+    if (!there && !Listed().empty())
+    {
+        size_t missing = 0;
+        for (const auto & kv : Listed())
+        {
+            missing += stat(kv.second.c_str(), &st) != 0 && kv.second.find(".zar") == std::string::npos;
+        }
+        fprintf(stderr, "fs: %zu of the %zu archives ps4game-files.txt lists are not where it says: your copy was "
+                        "moved or deleted after setup. Put it back, or run the setup again from where it is now.\n",
+                missing, Listed().size());
+    }
+    fflush(stderr);
 }
 
 // Whether the copy has a language's archives (ptBR -> romfs/CPKs/ptBR_Common.cpk), for the

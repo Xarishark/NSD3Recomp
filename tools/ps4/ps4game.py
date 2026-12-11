@@ -208,6 +208,54 @@ def list_in_place(folders, out, romfs):
     return sum(len(c) for _, c in places)
 
 
+# The archives the game opens first (SNOFiles.cpp sOpenSNOPacks): without any of them it stops
+# at once with "Game check failed: line 7982" (issue 290), so Play checks them first.
+FIRST_ARCHIVES = ('Common.cpk', 'CoreCommon.cpk', 'ClientCommon.cpk', 'ServerCommon.cpk')
+
+
+def listed_problems(out):
+    """What in OUT/ps4game-files.txt the game could not open: archives it lists that are not
+    where it says (a copy moved, or a .nup's unpacked folder deleted), and the first archives
+    the game opens that it does not list (a folder picked that is not the whole copy). One line
+    each, the first few; none when the list is fine or there is no list."""
+    path = os.path.join(out, LISTED)
+    if not os.path.isfile(path):
+        return []
+    missing, have = [], set()
+    with open(path, encoding='utf-8') as f:
+        for line in f:
+            if line.startswith('#') or '\t' not in line:
+                continue
+            place, src = line.rstrip('\r\n').split('\t', 1)
+            if os.path.dirname(place).lower() == 'romfs/cpks':
+                have.add(os.path.basename(place).lower())
+            # An archive inside a .zar is looked for as the .zar itself.
+            found = re.search(r'\.zar(?=[/\\])', src, re.IGNORECASE)
+            if not os.path.exists(src[:found.end()] if found else src):
+                missing.append(src)
+    problems = ['%s is missing' % src for src in missing[:3]]
+    if len(missing) > 3:
+        problems.append('and %d more of its archives are missing' % (len(missing) - 3))
+    absent = [name for name in FIRST_ARCHIVES if name.lower() not in have]
+    if absent:
+        problems.append('your copy has no %s (its CPKs folder)' % ', '.join(absent))
+    return problems
+
+
+def check_listed(out, copy):
+    """Stops Play (exit code 1, which the launcher reports) with what is wrong when the game
+    could not open its archives from the list, instead of the game stopping with no word."""
+    problems = listed_problems(out)
+    if not problems:
+        return
+    print('%s: the game could not open its archives from %s:' % (out, copy))
+    for problem in problems:
+        print('  ' + problem)
+    print('Put your copy back where it was set up from, or pick where it is now and run the setup again '
+          '(in RecompLauncher, the game\'s setup or repair; otherwise NSD3Recomp --setup).')
+    raise SystemExit(1)
+
+
 def refresh_folders(game, update):
     # Setup already checks its resolved folders. Play gets the player's original selections,
     # which may have changed on disk since setup.
@@ -235,6 +283,8 @@ def main():
     nups = [p for p in a.ps4 if p.lower().endswith('.nup') and os.path.isfile(p)]
     if nups and len(nups) == len(a.ps4):
         print('%s: the game reads the archives the setup unpacked from %s' % (a.out, nups[0]))
+        if a.refresh:
+            check_listed(os.path.abspath(a.out), nups[0])
         return
     if a.refresh:
         if len(a.ps4) > 2:
@@ -252,6 +302,8 @@ def main():
     if a.list or a.refresh or zipped:
         n = list_in_place(folders, out, romfs)
         print('%s: the game reads the %d archives from where they are (%s)' % (out, n, os.path.join(out, LISTED)))
+        if a.refresh:
+            check_listed(out, ', '.join(folders))
         return
     hard = not can_link(out)
     try:

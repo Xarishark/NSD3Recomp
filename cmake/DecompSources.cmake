@@ -1758,6 +1758,12 @@ d3_patch_source_lines("X/Common/SNO/SNOFiles.cpp" [=[        if (!fFound)
             eDesiredLocale = eDefaultLocale;
         { bool D3TextLocaleInstalled(const char *); if (eDesiredLocale != eXLocale && !D3TextLocaleInstalled(XLocaleToString(eDesiredLocale))) eDesiredLocale = eXLocale; }
 ]=])
+# An archive the game opens first that will not open (issue 290) ends in "Game check failed:
+# line 7982" and nothing else: the log says which one and where it was looked for first
+# (src/nn/fs/fs.cpp). On its line, so the line number holds.
+d3_patch_source_lines("X/Common/SNO/SNOFiles.cpp"
+    [=[    ReportLocalizedError_MpqOpenError(UnicodeText::GetCurrentLocale());]=]
+    [=[    { extern "C" void d3_report_archive_error(const char *); d3_report_archive_error(sPath.str()); } ReportLocalizedError_MpqOpenError(UnicodeText::GetCurrentLocale());]=])
 # After "Press any button" (and from Options), the save's text language is applied again: the
 # same check, so a language the copy has no archives for gives way to the one its files are read in.
 d3_patch_source_lines("X/Client/UserInterface/Console/UIConsoleOptionsDataSource.cpp" [=[        const GameplayPrefs & tGameplayPrefs = Prefs::GetGameplayPrefs(); // line 1038
