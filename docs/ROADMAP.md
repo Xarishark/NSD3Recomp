@@ -6,7 +6,54 @@ player's own PS4 or Switch copy. Android and iOS/iPadOS follow as betas, built o
 own computer from their Switch copy; iOS is sideload only and will never be on the App Store. The `2.6.2` branch, which builds the cartridge version, is kept
 as it is.
 
-## Latest release: v0.4.49
+## Latest release: v0.4.50
+
+Released on 2026-12-11. New since v0.4.49:
+
+- **Angelic Crucible and Hellforge Ember can be used**
+  ([#287](https://github.com/loremipsum1077/NSD3Recomp/pull/287), for
+  [#281](https://github.com/loremipsum1077/NSD3Recomp/issues/281)). Pressing Use on them did
+  nothing, as in the original console game, which never had a way to pick the item to use them
+  on. Use now lists the items they can go on, the way Ramaladni's Gift does: level 70
+  legendaries in your bags (not equipped, crafted or already sanctified) for the Crucible, and
+  jewels for the Ember. Thanks to WeaponsLeft for the report.
+- **Instant gem upgrades at the Urshi**
+  ([#288](https://github.com/loremipsum1077/NSD3Recomp/pull/288), for
+  [#282](https://github.com/loremipsum1077/NSD3Recomp/issues/282)). A new option, **Instant gem
+  upgrades** on Mods: Gameplay (off by default): each press of Upgrade shows its result at once,
+  with no animation and no Continue press, and the screen goes back to the list when no upgrades
+  are left. Thanks to WeaponsLeft for the idea.
+- **Item Labels** ([#284](https://github.com/loremipsum1077/NSD3Recomp/pull/284), by
+  TheGrogNozzle). Ground items can show their names, in their quality colour, instead of icons.
+  Turn it on with **Item Labels** on Mods: User Interface (off by default), and pick which kinds
+  of item get a label on the **Item Label Options** page.
+- **Shorter freeze before loading a new area**
+  ([#297](https://github.com/loremipsum1077/NSD3Recomp/pull/297), for
+  [#291](https://github.com/loremipsum1077/NSD3Recomp/issues/291)). Going to an area that isn't
+  loaded yet (another act, a waypoint, a Town Portal) could freeze the picture for seconds before
+  the loading screen, because the server kept checking for the area's files so fast that the
+  main thread could hardly load them. In our tests the wait dropped from up to several seconds
+  to well under one. Not yet tried on a Steam Deck. Thanks to JaeBoz for the report.
+- **Follower name shadows with All followers at once**
+  ([#296](https://github.com/loremipsum1077/NSD3Recomp/pull/296), for
+  [#294](https://github.com/loremipsum1077/NSD3Recomp/issues/294)). The second and third
+  followers' HUD frames showed a dark streak beside the portrait instead of a shadow behind the
+  name. Thanks to WeaponsLeft for the report.
+- **Says which game file is missing**
+  ([#298](https://github.com/loremipsum1077/NSD3Recomp/pull/298), for
+  [#290](https://github.com/loremipsum1077/NSD3Recomp/issues/290)). If the copy of the game you
+  set up from was moved, deleted or is incomplete, the game stopped at start-up with "Game check
+  failed: line 7982" (RecompLauncher called it a missing processor instruction). Now the
+  launcher says the copy was moved, deleted or incomplete and names the missing archive, and the
+  log does too. If you see this, run setup again with your copy. On Windows and macOS, file
+  names in the copy's list are now matched in any letter case. Thanks to BlanchJoey for the
+  report.
+- For mod makers, used by D3 Ultimate Eternal Asset Studio
+  ([#289](https://github.com/loremipsum1077/NSD3Recomp/pull/289)): Cheats-mod commands `effect`
+  (play an effect group on the hero), `skill` (put a power on the skill bar with a rune) and
+  `numbers on|off` (floating damage numbers). See `docs/MODS.md`.
+
+## v0.4.49
 
 Released on 2026-12-11. New since v0.4.48:
 
@@ -1116,7 +1163,7 @@ passes on a clean checkout, not before. Last reviewed 2026-12-05.
 | 5 | In game | Create a hero, enter the first area, move and fight | Done: campaign played into Act V, Adventure Mode and rifts work |
 | 6 | Sound | Music, effects and voice play | Done, with reverb and effects; no voice priorities |
 | 7 | Keeps progress | Saves and settings survive a restart | Done |
-| 8 | Release quality | A full act played without a crash; packaged for players | In progress: releases for every system, installable from RecompLauncher; v0.4.49 released |
+| 8 | Release quality | A full act played without a crash; packaged for players | In progress: releases for every system, installable from RecompLauncher; v0.4.50 released |
 | 9 | More platforms | Linux, then Windows, then phones and tablets | In progress: Windows plays; Linux and the Steam Deck draw in a container, not yet played on real hardware (the Linux setup in v0.4.2 and v0.4.3 was broken, [#27](https://github.com/loremipsum1077/NSD3Recomp/issues/27), fixed in v0.4.4); Android (beta) reaches hero creation in the emulator; iOS (beta, sideload only) runs on an iPhone 18 Pro |
 
 ## 0. Foundations
