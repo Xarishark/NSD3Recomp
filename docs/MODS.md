@@ -691,6 +691,15 @@ the stash. Choose mods in the game.
     once first. The account isn't changed: after turning it off, a hero already in
     Adventure Mode can continue there until you pick Campaign, and then it is locked again
     until the story is finished. `IsAdventureModeLocked` in `cmake/DecompSources.cmake`.
+  - **Any class equips any item** (setting `any_class_gear`; issue #274): heroes can
+    equip weapons, off-hands and armour made for other classes (a Necromancer with a flail,
+    a Wizard with a mojo), and followers can use any weapon or special item in their slots.
+    Level, slot and dual-wield rules stay as they are, and items still drop for your class.
+    The item's "<Class> only" line still shows, and its class bonuses (and passives such as
+    the Necromancer's Dark Reaping, which wants a scythe) don't follow it. A class with no
+    animation for a weapon type plays its nearest one, so some swings look odd. In co-op the
+    host's setting decides. Turned off, items already worn stay on until they are taken off.
+    The equip checks in `cmake/DecompSources.cmake`.
   - **Nephalem Glory always on** (setting `glory`): the console's Nephalem Glory bonus (the
     globes elites drop) is started on every hero in the host's game that lacks it, and
     refreshed before it runs out.
