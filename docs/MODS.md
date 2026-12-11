@@ -569,7 +569,11 @@ the stash. Choose mods in the game.
   files in `<save folder>/cheats/`; if you start the game yourself with a different
   `D3_SAVE_DIR`, write commands to that folder's `cheats/commands.txt` instead
   (`level 70`, `paragon 100`, `gold 1000000`, `item Unique_Helm_002_p1`, `cube`, `rifts 70`,
-  `cache 3 5` for five act III caches, `spawn X1_LR_Boss_MorluSpellcaster_Ice boss`). The
+  `cache 3 5` for five act III caches, `spawn X1_LR_Boss_MorluSpellcaster_Ice boss`).
+  For testing files made in the Asset Studio there are also `effect <EffectGroup name>
+  [every <seconds>]` (plays an effect group on the hero, `effect stop` ends the repeat),
+  `skill <Power name> [<slot 0-5> [<rune A-E>]]` (puts a skill on the hero's skill bar, as a
+  quest script does) and `numbers on|off` (floating damage numbers, the game options' box). The
   Cheats tab can also spawn any monster beside the hero by its actor name, as normal,
   champion, rare or boss; it suggests Rime, the ice rift guardian of the BlizzCon 2017 rift.
   Its Game rules section switches, while the game runs, the rules each kind of game is made
