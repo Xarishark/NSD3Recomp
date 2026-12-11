@@ -15,7 +15,8 @@
 // its player until it is unplugged; a new one takes the first free player.
 // Full screen: the window opens full screen (macOS's own, in a Space of its own) unless
 // D3_WINDOWED=1 is set or it was left windowed last time. Cmd+F or F11 switches between
-// full screen and a window; the choice is kept in <save folder>/window.txt. On Windows, a
+// full screen and a window, and so does Options > Video's "Windowed" row (setting windowed);
+// the choice is kept in mods.txt and <save folder>/window.txt. On Windows, a
 // full-screen window resized from outside is put back to cover its display.
 // D3_EXTRA_PADS=<n> also shows players 2 to n+1 as connected controllers that press nothing,
 // so a game with more local heroes (D3_PLAYERS) can be tried with one controller.
@@ -904,7 +905,9 @@ int PickScheme()
     }
 }
 
-// Full screen unless D3_WINDOWED is set, or window.txt says "windowed". Started from
+// Full screen unless D3_WINDOWED is set, or the "windowed" setting (Options > Video) is on.
+// Without the setting, window.txt (written by older builds' F11) decides, and a "windowed"
+// there is carried into the setting so the Video row shows it. Started from
 // RecompLauncher's Big Picture mode (RECOMPLAUNCHER_MODE=bigpicture), always full screen.
 bool StartFullScreen()
 {
@@ -919,6 +922,10 @@ bool StartFullScreen()
             return true;
         }
     }
+    if (*d3_mod_str("windowed"))
+    {
+        return !d3_mod_on("windowed");
+    }
     bool full = true;
     if (FILE * f = fopen(WindowFile().c_str(), "rb"))
     {
@@ -929,8 +936,17 @@ bool StartFullScreen()
         }
         fclose(f);
     }
+    if (!full)
+    {
+        d3_mod_set("windowed", "1");
+    }
     return full;
 }
+
+// The "windowed" setting as last seen, -1 before the first look: only a change to it (the
+// Video row, the F10 overlay, mods.txt edited by hand) moves the window, so D3_WINDOWED and
+// Big Picture mode keep the start they chose until the row is changed.
+int g_windowedSeen = -1;
 
 void ToggleFullScreen()
 {
@@ -940,10 +956,43 @@ void ToggleFullScreen()
         fprintf(stderr, "full screen: %s\n", SDL_GetError());
         return;
     }
+    fprintf(stderr, "window: %s\n", full ? "full screen" : "windowed");
     if (FILE * f = fopen(WindowFile().c_str(), "wb"))
     {
         fprintf(f, "%s\n", full ? "fullscreen" : "windowed");
         fclose(f);
+    }
+    g_windowedSeen = full ? 0 : 1;
+    d3_mod_set("windowed", full ? "0" : "1");
+}
+
+// Follows the "windowed" setting when it changes, once a frame (cheap: only on a new
+// settings generation).
+void FollowWindowedSetting()
+{
+#if TARGET_OS_IPHONE || defined(__ANDROID__)
+    return;   // the whole screen, always
+#endif
+    static unsigned s_generation;
+    static bool s_looked;
+    const unsigned generation = d3_mod_generation();
+    if (s_looked && generation == s_generation)
+    {
+        return;
+    }
+    s_looked = true;
+    s_generation = generation;
+    const int want = d3_mod_on("windowed") ? 1 : 0;
+    if (g_windowedSeen < 0 || want == g_windowedSeen)
+    {
+        g_windowedSeen = want;
+        return;
+    }
+    g_windowedSeen = want;
+    const bool windowed = (SDL_GetWindowFlags(g_window) & SDL_WINDOW_FULLSCREEN_DESKTOP) == 0;
+    if (windowed != (want != 0))
+    {
+        ToggleFullScreen();
     }
 }
 
@@ -1150,6 +1199,10 @@ int d3_window_pump(void)
     if (!g_started)
     {
         return 0;
+    }
+    if (g_window)
+    {
+        FollowWindowedSetting();
     }
     SDL_Event e;
     while (SDL_PollEvent(&e))

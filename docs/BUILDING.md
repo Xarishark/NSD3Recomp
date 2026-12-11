@@ -204,8 +204,8 @@ hotkeys), `D3_WINDOW_HIDDEN=1` (a window that is never shown, so a test driven b
 [LAN-COOP.md](LAN-COOP.md#settings)), `D3_ONLINE_SERVER`, `D3_ONLINE_CODE`, `D3_SERVER_CODE`, `D3_SERVER_RELAY` and `D3_SERVER_UPNP` (online play
 through a server, [ONLINE.md](ONLINE.md)).
 
-`D3_WINDOWED=1` always starts in a window, and `0` full screen (otherwise the last choice,
-kept in `window.txt` in the save folder). Three mods are on unless you build without them:
+`D3_WINDOWED=1` always starts in a window, and `0` full screen (otherwise the last choice:
+Options > Video > **Windowed**, F11 or Cmd+F, kept as `windowed` in `mods.txt`). Three mods are on unless you build without them:
 `D3_MOD_EXIT_GAME` (`-DD3_MOD_EXIT_GAME=OFF`) turns the Switch's unused "Quit Demo" entry into
 the main menu's **Exit Game**, and `D3_MOD_NAME_ENTRY` (`-DD3_MOD_NAME_ENTRY=OFF`,
 `src/mods/name_entry.cpp`) types hero names in the game's own dialog; without it, or with

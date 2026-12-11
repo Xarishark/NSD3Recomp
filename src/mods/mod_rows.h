@@ -159,6 +159,8 @@ static inline bool sRowOn(const D3ModRow & tRow, bool bStart)
 // Video: rows added to the end of the game's own Options > Video page (issue #53), after its
 // brightness and subtitles, as a PC version's display settings would be.
 static const char * const kD3ModVideoRows[][3] = {
+    {"Windowed", "on windowed",
+     "Plays in a window you can resize instead of full screen. F11 (Cmd+F on a Mac) switches too."},
     {"Render size", "set* render_size 1600x900=1600x900 (16:9)|1920x1080=1920x1080 (16:9)|2560x1440=2560x1440 (16:9)|"
      "3840x2160=3840x2160 (16:9)|1920x1200=1920x1200 (16:10)|2560x1600=2560x1600 (16:10)|2560x1080=2560x1080 (21:9)|"
      "3440x1440=3440x1440 (21:9)|3840x1080=3840x1080 (32:9)|5120x1440=5120x1440 (32:9)",
@@ -489,6 +491,14 @@ static inline bool sRowShown(const char * szCommand)
     if (!sParseRow(szCommand, tRow))
     {
         return true;
+    }
+    if (strcmp(tRow.szName, "windowed") == 0)
+    {
+#if defined(D3_IOS) || defined(__ANDROID__)
+        return false;   // the whole screen, always
+#else
+        return true;
+#endif
     }
     if (strncmp(tRow.szName, "hideout", 7) == 0)
     {
