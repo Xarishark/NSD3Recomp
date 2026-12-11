@@ -719,9 +719,9 @@ the stash. Choose mods in the game.
   item, 25 Death's Breath, 5 Forgotten Souls and 1 Corrupted Angel Flesh. The item gains
   a hidden affix holding one boss skill, picked at random from 27 (Diablo, Belial,
   Azmodan, Zoltun Kulle, Izual, Maghda, the Skeleton King, Siegebreaker, Malthael,
-  Urzael, the Spider Queen and Adria), and the tooltip names it. While it is worn, each
-  hit has a chance (15%, scaled by the skill's proc coefficient; at most once every 1.5
-  seconds per item) to cast that skill from the hero. Corrupting the item again rerolls
+  Urzael, the Spider Queen and Adria), and the tooltip names it with its chance and
+  cooldown. While it is worn, each hit has a chance (15%, scaled by the skill's proc
+  coefficient; at most once every 1.5 seconds per item) to cast that skill from the hero. Corrupting the item again rerolls
   the skill. A hero holding a corrupted item needs this mod on to load. The skills are
   listed at the top of `src/mods/corrupt.cpp`. Turn it off with `-DD3_MOD_CORRUPT=`.
 - `-DD3_MOD_LOAD_WORLD=X1_TEST_ChallengeTestWorld`: skip the menus and start in a
