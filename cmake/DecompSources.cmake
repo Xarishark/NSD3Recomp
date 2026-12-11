@@ -3543,9 +3543,15 @@ d3_patch_source("${_ui}/UIConsoleJewelUpgrade.cpp"
     --replace "    UI_GetWindowFromID(UIWND_JEWEL_UPGRADE_FOCUS_HIGHLIGHT).SetActive(bShowHighlight)$<SEMICOLON>"
               "    UI_GetWindowFromID(UIWND_JEWEL_UPGRADE_FOCUS_HIGHLIGHT).SetActive(bShowHighlight)$<SEMICOLON> if (${_qol_InstantGemUpgrade} && sgptJewelUpgradeGlobals->eState == JewelUpgradeState::CONFIRMING_GEM) { ActorCommonData * ptACDGem = ACDTryToGet(sGetSelectedItem())$<SEMICOLON> if (!ptACDGem || UIJewelUpgrade::IsJewelMaxRank(*ptACDGem) || UIJewelUpgrade::GetNumUpgradesLeftForPlayer(ptPlayer) <= 0) { sGoBack()$<SEMICOLON> } }")
 # InstantCraft: all client-side waits; the server crafts as soon as it is asked.
+# The blacksmith asks the server for the recipe of the crafting view's selected item, but
+# CraftItem only requests that view's update (applied on its next Update). With no wait the
+# ask comes first, finds no recipe and is never sent, so the screen stays on the item with
+# no prompts (issue #292). With the mod on, ask for the recipe CraftItem stored instead.
 d3_patch_source("${_ui}/UIConsoleBlacksmith.cpp"
     --replace "const uint32 PlayerBlacksmithScreen::CRAFTING_DURATION = 150$<SEMICOLON>"
-              "const uint32 PlayerBlacksmithScreen::CRAFTING_DURATION = 150$<SEMICOLON>@D3_PATCH_NEWLINE@#define CRAFTING_DURATION (${_qol_InstantCraft} ? 0u : 150u)")
+              "const uint32 PlayerBlacksmithScreen::CRAFTING_DURATION = 150$<SEMICOLON>@D3_PATCH_NEWLINE@#define CRAFTING_DURATION (${_qol_InstantCraft} ? 0u : 150u)"
+    --replace "            int32 nIndex = m_tRecipeItemsProvider.GetIndexOfItem(idSelectedItem)$<SEMICOLON>"
+              "            int32 nIndex = m_tRecipeItemsProvider.GetIndexOfItem(idSelectedItem)$<SEMICOLON> if (${_qol_InstantCraft} && m_tCrafingItemProvider.GetRecipe() != GBID_NONE) { GBIDDataMessage tInstantMessage$<SEMICOLON> tInstantMessage.gbidData = m_tCrafingItemProvider.GetRecipe()$<SEMICOLON> MessageSendToServer(CMSG_TRY_CRAFT_ITEM, &tInstantMessage, sizeof(tInstantMessage), GetPlayer())$<SEMICOLON> nIndex = -1$<SEMICOLON> }")
 d3_patch_source("${_ui}/UIConsoleEnchantView.cpp"
     --replace "static const uint32 REPLACEMENT_LIST_REVEAL_DURATION = 120$<SEMICOLON>"
               "#define REPLACEMENT_LIST_REVEAL_DURATION (${_qol_InstantCraft} ? 1u : 120u)")
