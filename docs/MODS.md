@@ -133,11 +133,14 @@ The pages:
   SDL's names in lower case with `_` for a space) and `mouse_buttons` (such as
   `left=walk,right=a,middle=x,back=none,forward=zr`). `src/host/keys.cpp`,
   `src/mods/mouse.cpp`.
-- **User Interface** has **Buff Countdown** and **Status** rows that open sub-pages, alongside the other User Interface
+- **User Interface** has **Buff Countdown**, **Status** and **Item Labels** rows that open sub-pages, alongside the other User Interface
   rows. **Buff Countdown** has **Enable**, **Countdown Color** (white or gold) and **All Timers
   Inside Icons** (otherwise a first-row timer whose column has a buff icon above it moves inside
   automatically). **Status** has **Enable** (location, difficulty and monster level in the top right),
-  **Show Time** and **Time Format** (24h `18:07` or 12h `6:07 PM`).
+  **Show Time** and **Time Format** (24h `18:07` or 12h `6:07 PM`). **Item Labels** shows item names
+  on the ground instead of icons; its **Item Label Options** sub-page chooses which item types are
+  labelled (gold piles, crafting materials, gems, special items and each quality). It starts off,
+  with every filter on, so turning it on shows all labels at once.
   **Xbox Controller Buttons** (PS4 data, Xbox button layout) shows plain Xbox button letters on the skill bar and Skills menu, and Blizzard's green A on the pickup prompt over people and things.
   **PC Fonts** uses the game's Exo and Serif fonts for enemy names, floating damage numbers and pickup
   text instead of the console sans-serif one. (WIP) **Anointed Item Level** shows the item's real required
@@ -151,7 +154,9 @@ The pages:
   `D3_MOD_MENU_WRAP`); the others are off by default;
   settings `buff_countdown`, `buff_countdown_color`, `buff_countdown_inside`, `xbox_art`, `pc_fonts`,
   `pcf_corner_info`, `pcf_corner_show_time`, `pcf_corner_time_format`, `anointed_item_level`,
-  `compact_inventory`, `menu_wrap`.
+  `compact_inventory`, `menu_wrap`, `item_labels`, `item_filter_gold`, `item_filter_crafting`,
+  `item_filter_gems`, `item_filter_special`, `item_filter_inferior`, `item_filter_normal`,
+  `item_filter_magic`, `item_filter_rare`, `item_filter_legendary`, `item_filter_set`.
 
 **Removed option, kept for reference:** Buff Countdown previously had a **Font** row (Sans-serif / Serif). To restore it, add `{"Font", "set buff_countdown_font sans=Sans-serif|serif=Serif", "Font for the countdown text."}` to `kD3ModBuffRows` in `src/mods/mod_rows.h`, and change the two countdown font assignments in `cmake/DecompSources.cmake` (`tCountdownParams.snoFont` and `tNewParams.snoFont`) from `GlobalSNOGet(GLOBALSNO_FONT_SANS_SERIF)` to `GlobalSNOGet(d3_mod_str("buff_countdown_font")[1] == 'e' ? GLOBALSNO_FONT_SERIF : GLOBALSNO_FONT_SANS_SERIF)`.
 

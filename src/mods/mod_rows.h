@@ -271,10 +271,31 @@ static const char * const kD3ModStatusRows[][3] = {
     {"Time Format", "set pcf_corner_time_format 24h=24h|12h=12h", "24-hour (18:07) or 12-hour (6:07 PM)."},
 };
 
-// User Interface: the Options menu's "Mods: User Interface", with two rows that open sub-pages.
+// User Interface: the Options menu's "Mods: User Interface" > "Item Labels" submenu.
+static const char * const kD3ModItemLabelRows[][3] = {
+    {"Enable", "on item_labels", "Show item names on the ground."},
+    {"Item Label Options", "page Item", "Choose which item labels are shown."},
+};
+
+// User Interface: the Options menu's "Mods: User Interface" > "Item Labels" > "Item Label Options" submenu.
+static const char * const kD3ModItemFilterRows[][3] = {
+    {"Show Gold", "on item_filter_gold", "Gold piles with their amount."},
+    {"Show Crafting Materials", "on item_filter_crafting", "Crafting materials."},
+    {"Show Gems", "on item_filter_gems", "Gems and jewels."},
+    {"Show Special Items", "on item_filter_special", "Special items like Wirt's Leg and Griswold's Edge."},
+    {"Show Inferior Items", "on item_filter_inferior", "Inferior quality items."},
+    {"Show Normal Items", "on item_filter_normal", "Normal and Superior items."},
+    {"Show Magic Items", "on item_filter_magic", "Magic quality items."},
+    {"Show Rare Items", "on item_filter_rare", "Rare quality items."},
+    {"Show Legendary Items", "on item_filter_legendary", "Legendary items."},
+    {"Show Set Items", "on item_filter_set", "Set items."},
+};
+
+// User Interface: the Options menu's "Mods: User Interface", with three rows that open sub-pages.
 static const char * const kD3ModHudRows[][3] = {
     {"Buff Countdown", "page Buff", "Buff countdown settings."},
     {"Status", "page Status", "Status display settings."},
+    {"Item Labels", "page Item Labels", "Show item names on the ground instead of icons."},
     {"Xbox Controller Buttons", "on xbox_art", "Plain Xbox button letters on the skill bar and Skills menu."},
     {"PC Fonts", "on pc_fonts", "PC-style fonts for enemy names, damage and pickup text. (WIP)"},
     {"Anointed Item Level", "on anointed_item_level", "Show the real required level under Anointed."},

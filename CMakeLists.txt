@@ -385,6 +385,20 @@ endif()
 # which then paces the game at its refresh rate; D3_VSYNC=1 or 0 when starting the game
 # overrides it.
 set(D3_MOD_VSYNC "" CACHE STRING "Mod: vsync; 1 to turn on, empty for off")
+# D3_MOD_ITEM_LABELS=1 (setting item_labels) shows item names on the ground. It starts
+# off; the item_filter_* settings start on, so turning it on shows every label type at
+# once. The menu writes "-" for a filter the user turns off.
+set(D3_MOD_ITEM_LABELS "" CACHE STRING "Mod: item labels on the ground; 1 to turn on, empty for off")
+set(D3_MOD_ITEM_FILTER_GOLD "1" CACHE STRING "Mod: label gold piles; 1 for on (the default)")
+set(D3_MOD_ITEM_FILTER_CRAFTING "1" CACHE STRING "Mod: label crafting materials; 1 for on (the default)")
+set(D3_MOD_ITEM_FILTER_GEMS "1" CACHE STRING "Mod: label gems and jewels; 1 for on (the default)")
+set(D3_MOD_ITEM_FILTER_INFERIOR "1" CACHE STRING "Mod: label Inferior items; 1 for on (the default)")
+set(D3_MOD_ITEM_FILTER_NORMAL "1" CACHE STRING "Mod: label Normal items; 1 for on (the default)")
+set(D3_MOD_ITEM_FILTER_MAGIC "1" CACHE STRING "Mod: label Magic items; 1 for on (the default)")
+set(D3_MOD_ITEM_FILTER_SPECIAL "1" CACHE STRING "Mod: label special items; 1 for on (the default)")
+set(D3_MOD_ITEM_FILTER_RARE "1" CACHE STRING "Mod: label Rare items; 1 for on (the default)")
+set(D3_MOD_ITEM_FILTER_LEGENDARY "1" CACHE STRING "Mod: label Legendary items; 1 for on (the default)")
+set(D3_MOD_ITEM_FILTER_SET "1" CACHE STRING "Mod: label set items; 1 for on (the default)")
 # D3_MOD_GRAPHICS (set in cmake/DecompSources.cmake): the choices the renderer draws:
 #   Anisotropic    16x anisotropic filtering, so slanted textures such as the floor stay sharp;
 #   TextureDetail  textures use a sharper mip level (a bias of -0.5);
@@ -402,7 +416,9 @@ set(_mod_defaults "")
 foreach(_name RUN_SPEED RENDER_SIZE FILTERS GRAPHICS CAMERA_DISTANCE CHASE_CAMERA SEASON SEASON_ROTATE
         CONTROLLER_ICONS CHEATS LOAD_WORLD BLIZZCON DEV_TOOLS MOUSE VENDOR HIDEOUT EXCLUSIVES EDITION_COSMETICS BONUS_ITEMS PVP CORRUPT
         EVENTS WORLD_BOSS_MINUTES THEME CHALLENGE QOL ANCIENTS ITEM_LEVEL LOOT FPS FPS_CAP LAN VSYNC FXAA TARGET_MARKER MENU_WRAP
-        DISCORD DISCORD_APP DISCORD_IMAGE)
+        DISCORD DISCORD_APP DISCORD_IMAGE ITEM_LABELS ITEM_FILTER_GOLD ITEM_FILTER_CRAFTING ITEM_FILTER_GEMS
+        ITEM_FILTER_INFERIOR ITEM_FILTER_NORMAL ITEM_FILTER_MAGIC ITEM_FILTER_SPECIAL
+        ITEM_FILTER_RARE ITEM_FILTER_LEGENDARY ITEM_FILTER_SET)
     string(TOLOWER "${_name}" _key)
     set(_value "${D3_MOD_${_name}}")
     string(REPLACE "\\" "\\\\" _value "${_value}")

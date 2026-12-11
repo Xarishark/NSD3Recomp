@@ -3964,6 +3964,139 @@ d3_patch_source_lines("X/Client/UserInterface/Interface/UIGame.cpp"
     [=[    tTag.SetFont(GlobalSNOGet(CWorldIsRetro() ? cgeDefaultFontForRetroText : (d3_mod_on("pc_fonts") ? GLOBALSNO_FONT_SERIF : cgeDefaultFontForInGameText)));]=]
     [=[    tTag.SetFont(GlobalSNOGet(CWorldIsRetro() ? cgeDefaultFontForRetroText : (d3_mod_on("pc_fonts") ? GLOBALSNO_FONT_SERIF : cgeDefaultFontForInGameText)));
     if (d3_mod_on("pc_fonts") && !CWorldIsRetro()) tTag.SetFontSize(12);]=])
+# Item labels: show ground item names as text instead of icons when the item_labels setting is on.
+d3_patch_source_lines("X/Client/CPlayer.cpp"
+    [=[    ptCPlayerGlobals->tItemPickup.nItemTextCount = 0;
+
+    uint32 dwGameServerTime = CGameGetPredictedServerTime();]=]
+    [=[    if (d3_mod_on("item_labels")) flAlpha = 1.0f;
+    ptCPlayerGlobals->tItemPickup.nItemTextCount = 0;
+
+    uint32 dwGameServerTime = CGameGetPredictedServerTime();]=])
+d3_patch_source_lines("X/Client/CPlayer.cpp"
+    [=[        tItemTag.SetItemOwnerIndex(tItem.nPlayerOwnerIndex);]=]
+    [=[        tItemTag.SetItemOwnerIndex(tItem.nPlayerOwnerIndex);
+
+        if (d3_mod_on("item_labels") && tItemTag.GetID() != CGameGet().ptCPlayerGlobals->tItemPickup.idHighlightedTag)
+        {
+            if (d3_mod_on("pc_fonts")) { tItemTag.SetFont(GlobalSNOGet(GLOBALSNO_FONT_SERIF)); tItemTag.SetFontSize(12); }  // Native authored entry at prompt size (no smaller Serif size is authored)
+            else { tItemTag.SetFont(GlobalSNOGet(GLOBALSNO_FONT_SANS_SERIF)); tItemTag.SetFontSize(12); }  // Default font at prompt size unless PC Fonts is on
+            tItemTag.SetDrawIcon(FALSE);
+            tItemTag.UIWindow::SetTextureFrame(ImageTextureFrame(GlobalSNOGet(GLOBALSNO_TEXTURE_ITEM_TAG), -1));  // Prompt-style gradient plate as window background
+            tItemTag.SetStereoDepth(1.0f);
+            RActor * ptRActor = RActorTryToGet(tItem.idRActor);
+            ActorCommonData * ptACDItem = ptRActor ? ACDTryToGet(ptRActor->idACD) : NULL;
+            if (ptACDItem)
+            {
+                // Cache the computed name per tag slot (ACD + identified + gold amount),
+                // so steady-state labels do not rebuild display-name strings every frame.
+                static ACDID s_auiLabelACD[MAX_DISPLAYED_ITEM_TEXTS];
+                static BOOL s_abLabelIdentified[MAX_DISPLAYED_ITEM_TEXTS];
+                static int32 s_anLabelGold[MAX_DISPLAYED_ITEM_TEXTS];
+                static BOOL s_abLabelInit[MAX_DISPLAYED_ITEM_TEXTS];
+                static CRefString s_asLabelName[MAX_DISPLAYED_ITEM_TEXTS];
+                const BOOL bIdentified = !ItemIsUnidentified(*ptACDItem);
+                const int32 nGoldAmount = ItemIsGold(*ptACDItem) ? ptACDItem->AttributesGetInt(ATTRIBUTE_GOLD) : 0;
+                const BOOL bUseCache = nItemIndex >= 0 && nItemIndex < MAX_DISPLAYED_ITEM_TEXTS;
+                CRefString sLabel;
+                if (bUseCache && s_abLabelInit[nItemIndex] && s_auiLabelACD[nItemIndex] == ptACDItem->id &&
+                    s_abLabelIdentified[nItemIndex] == bIdentified && s_anLabelGold[nItemIndex] == nGoldAmount)
+                {
+                    sLabel = s_asLabelName[nItemIndex];
+                }
+                else
+                {
+                    if (ItemIsGold(*ptACDItem))
+                    {
+                        CRefString usGoldAmount = UnicodeText::FormatNumber(nGoldAmount, TRUE, FNS_NORMAL, 0);
+                        sLabel = LocalizedSprintf(StringListFetch(GlobalSNOGet(GLOBALSNO_STRINGLIST_GENERAL), "GoldFormat"), usGoldAmount.str(), NULL);
+                    }
+                    else sLabel = ItemGetDisplayName(*ptACDItem, TRUE, FALSE, FALSE, TRUE);  // Unidentified items show the vanilla base type name in quality colour
+                    if (bUseCache)
+                    {
+                        s_auiLabelACD[nItemIndex] = ptACDItem->id;
+                        s_abLabelIdentified[nItemIndex] = bIdentified;
+                        s_anLabelGold[nItemIndex] = nGoldAmount;
+                        s_asLabelName[nItemIndex] = sLabel;
+                        s_abLabelInit[nItemIndex] = TRUE;
+                    }
+                }
+                tItemTag.SetText(sLabel.str(), FALSE);
+            }
+        }
+        else { tItemTag.SetFont(GlobalSNOGet(GLOBALSNO_FONT_SANS_SERIF)); tItemTag.SetFontSize(16); tItemTag.SetDrawIcon(TRUE); tItemTag.SetText("", FALSE); tItemTag.UIWindow::SetTextureFrame(tFrame); }  // Labels off: clear text, restore icon background (SetAllTextureFrames early-outs on an unchanged frame)]=])
+
+# Ground item labels need text mode. SetDrawIcon is declared in UIItemTagControl.h
+# but never defined in the decomp; supply it, declare the text-measure helper in this TU,
+# compute rectUICText at submit time, and switch tags to text with the item name in sUpdateItemTag.
+d3_patch_source_lines("X/Client/UserInterface/Controls/UIItemTagControl.cpp"
+    [=[inline void UIItemTag::sInit()  // line 30]=]
+    [=[void UIItemTag::SetDrawIcon(const BOOL bDrawIcon) { m_fDrawIcon = bDrawIcon; }
+
+inline void UIItemTag::sInit()  // line 30]=])
+d3_patch_source_lines("X/Client/CPlayer.cpp"
+    [=[static void sSubmitItemText(
+    const RActorID idRActor,]=]
+    [=[void FontStringGetRenderedSizeUIC(const TextRenderProperties &, const FormattedText &, Vector2D &);
+
+// Label filters default on: unset counts as shown, "-" counts as off.
+static BOOL sItemLabelFilterOn(const char * szName)
+{
+    const char * sz = d3_mod_str(szName);
+    return !*sz || d3_mod_on(szName);
+}
+
+static void sSubmitItemText(
+    const RActorID idRActor,]=])
+d3_patch_source_lines("X/Client/CPlayer.cpp"
+    [=[            tNewItem.rectUICIcon.Set(vecTL.x, vecTL.y, vecTL.x + ICON_SIZE, vecTL.y + ICON_SIZE);]=]
+    [=[            tNewItem.rectUICIcon.Set(vecTL.x, vecTL.y, vecTL.x + ICON_SIZE, vecTL.y + ICON_SIZE);
+
+            if (d3_mod_on("item_labels"))
+            {
+                CRefString sName = ItemGetDisplayName(*ptACD, TRUE, FALSE, FALSE, TRUE);  // Measure the same vanilla name that is drawn (type + quality colour when unidentified)
+                TextRenderProperties tProps(GlobalSNOGet(d3_mod_on("pc_fonts") ? GLOBALSNO_FONT_SERIF : GLOBALSNO_FONT_SANS_SERIF), 12, 1.0f, 1.0f);  // Measure with the draw font/size (native authored entry at prompt size)
+                Vector2D vecTextSize;
+                FontStringGetRenderedSizeUIC(tProps, FormattedText(sName, PARSE_DEFAULT), vecTextSize);
+                tNewItem.rectUICText.Set(wpUIC.x - vecTextSize.x * 0.5f - 6.0f, tNewItem.rectUICIcon.top - vecTextSize.y - 8.5f, wpUIC.x + vecTextSize.x * 0.5f + 6.0f, tNewItem.rectUICIcon.top + 0.5f);  // Vertical padding totals text height + 9, centred on the icon top
+            }]=])
+d3_patch_source_lines("X/Client/CPlayer.cpp"
+    [=[        tItemTag.SetWindowRect(tItem.rectUICIcon);]=]
+    [=[        tItemTag.SetWindowRect(d3_mod_on("item_labels") ? tItem.rectUICText : tItem.rectUICIcon);]=])
+
+# Gold piles get labels too, through the same filter chain below.
+d3_patch_source_lines("X/Client/CPlayer.cpp"
+    [=[        if (!ItemHasLabel(ptACD->hGB.gbid, ITL_GOLD))]=]
+    [=[        BOOL bShowItem = FALSE;
+        if (d3_mod_on("item_labels"))
+        {
+            if (ItemHasLabel(ptACD->hGB.gbid, ITL_GOLD)) bShowItem = sItemLabelFilterOn("item_filter_gold");
+            else if (ItemIsCraftingReagent(*ptACD)) bShowItem = sItemLabelFilterOn("item_filter_crafting");
+            else if (ItemIsGem(*ptACD) || ItemIsJewel(*ptACD)) bShowItem = sItemLabelFilterOn("item_filter_gems");
+            else if (ItemIsSetItem(ptACD->hGB.gbid)) bShowItem = sItemLabelFilterOn("item_filter_set");
+            else
+            {
+                const ItemQualityLevel eIQL = ItemGetDisplayedQualityLevel(*ptACD);
+                if (eIQL == IQL_INFERIOR) bShowItem = sItemLabelFilterOn("item_filter_inferior");
+                else if (eIQL >= IQL_NORMAL && eIQL <= IQL_SUPERIOR) bShowItem = sItemLabelFilterOn("item_filter_normal");
+                else if (eIQL == IQL_SPECIAL) bShowItem = sItemLabelFilterOn("item_filter_special");  // special items have their own toggle (valuable legacy items must not hide with Magic labels off)
+                else if (eIQL >= IQL_MAGIC_1_AFFIX && eIQL <= IQL_MAGIC_AFFIX_END) bShowItem = sItemLabelFilterOn("item_filter_magic");
+                else if (eIQL >= IQL_RARE_AFFIX_START && eIQL <= IQL_RARE_AFFIX_END) bShowItem = sItemLabelFilterOn("item_filter_rare");
+                else if (eIQL == IQL_DISPLAY_AS_SET_ITEM) bShowItem = sItemLabelFilterOn("item_filter_set");  // presents as Set (green) though not a set member
+                else if (eIQL == IQL_LEGENDARY) bShowItem = sItemLabelFilterOn("item_filter_legendary");
+                else bShowItem = TRUE;  // Invalid/unknown quality: always show, never hide silently
+            }
+        }
+        else if (!ItemHasLabel(ptACD->hGB.gbid, ITL_GOLD)) bShowItem = TRUE;
+        if (bShowItem)]=])
+
+# Text-mode item tags must not run the per-tag highlight targeting resolve in
+# UIItemTag::Draw: it allocates from a sphere pool per tag per frame, and an
+# exhausted pool crashes.
+d3_patch_source_lines("X/Client/UserInterface/Controls/UIItemTagControl.cpp"
+    [=[            if (CPlayerCanHighlightItem(LocalPlayerGet())) {]=]
+    [=[            if (!d3_mod_on("item_labels") && CPlayerCanHighlightItem(LocalPlayerGet())) {  // Skip while labels are on: the highlighted item uses the prompt name instead]=])
+
 # Compact inventory rows at 0.8 height. Remember each row element's original
 # geometry and font sizes once, then set absolute 0.8 geometry on setup and after every row
 # update (SetText resets fonts from the original, so the original is scaled too). Widths and

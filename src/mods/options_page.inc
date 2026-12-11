@@ -85,7 +85,8 @@ struct ModPage
 };
 
 enum { PAGE_LOOKS = 1, PAGE_CLASSES = 3, PAGE_CONTROLS = 5, PAGE_KEYS = 8, PAGE_HUD = 10,
-       PAGE_BUFF_COUNTDOWN = 11, PAGE_STATUS = 12, PAGE_MODS = 13, PARENT_GAME = -2,
+       PAGE_BUFF_COUNTDOWN = 11, PAGE_STATUS = 12, PAGE_MODS = 13, PAGE_ITEM_LABELS = 14,
+       PAGE_ITEM_FILTER = 15, PARENT_GAME = -2,
        PARENT_MODS = -3 };  // PAGE_MODS is the main/pause menu's Mods list, not an Options tab
 
 // A page's number is part of its rows' option ids: add new pages at the end.
@@ -105,6 +106,8 @@ const ModPage sgarModPages[] = {
     D3_MOD_PAGE("Buff Countdown", kD3ModBuffRows, PAGE_HUD, -1),
     D3_MOD_PAGE("Status", kD3ModStatusRows, PAGE_HUD, -1),
     {"Mods", NULL, 0, PARENT_MODS, -1},  // PAGE_MODS: lists the pages above as its entries
+    D3_MOD_PAGE("Item Labels", kD3ModItemLabelRows, PAGE_HUD, -1),
+    D3_MOD_PAGE("Item Label Options", kD3ModItemFilterRows, PAGE_ITEM_LABELS, -1),
 };
 #undef D3_MOD_PAGE
 const int32 cnModPages = (int32)(sizeof(sgarModPages) / sizeof(sgarModPages[0]));
@@ -800,7 +803,7 @@ bool sPageNeedsRestart(int32 nPage)
 
 void sAddRestart(SelectionArray & tList, int32 nPage)
 {
-    if ((nPage == PAGE_HUD || nPage == PAGE_BUFF_COUNTDOWN || nPage == PAGE_STATUS) &&
+    if ((nPage == PAGE_HUD || nPage == PAGE_BUFF_COUNTDOWN || nPage == PAGE_STATUS || nPage == PAGE_ITEM_LABELS || nPage == PAGE_ITEM_FILTER) &&
         !sPageNeedsRestart(nPage)) return;
     Selection tRestart;
     tRestart.Initialize(TEXT, "", "", (OptionID)(MOD_ROW + nPage * 100 + RESTART_ROW));
@@ -1295,7 +1298,9 @@ CRefString D3ModOptionsTooltip(const Selection & tSelection)
         const ModPage & tPage = sgarModPages[(int32)tSelection.m_eOptionID - MOD_TAB];
         if (tPage.nParent >= 0)
         {
-            if (tPage.nParent == PAGE_HUD) sText.Format("%s settings.", tPage.szTitle);
+            if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_ITEM_FILTER) sText = "Choose which item labels are shown.";
+            else if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_ITEM_LABELS) sText = "Show item names on the ground instead of icons.";
+            else if (tPage.nParent == PAGE_HUD || tPage.nParent == PAGE_ITEM_LABELS) sText.Format("%s settings.", tPage.szTitle);
             else sText.Format("The %s's own mods.", tPage.szTitle);
             return sText;
         }
