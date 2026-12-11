@@ -762,6 +762,36 @@ endif()
 d3_patch_source("X/Client/Prefetch.cpp"
     --replace "mapSNOToDynRunInfo.SetHashTableSize_Tracked(256)"
               "mapSNOToDynRunInfo.SetHashTableSize_Tracked(0x10000)")
+# Going to a world that is not made yet (another act, a waypoint, a town portal) has the server
+# finish it at once, and that loop (SWorldFlushWorldCreationList) asks, as fast as it can,
+# whether the world's files are in, taking the prefetcher's lock each time. The main thread
+# loads those files a little each frame under the same lock (Prefetch::Update), and our nn::os
+# mutex (src/nn/os/os_sync.cpp) does not hand a lock to a thread waiting for it, so against the
+# spinning server thread it got little done: on Linux the loop asked up to 157,000 times and a
+# new world took up to 27.7 s to be ready (2.3 s on Windows), and on a Steam Deck the picture
+# froze for 6 s, once 54 s, before the loading screen (issue 291). While the world is still
+# waiting on its files, the loop now sleeps a millisecond between asks: at most 1.4 s on Linux
+# and 0.5 s on Windows in the same test.
+d3_patch_source_lines("X/Server/SWorld.cpp"
+    [=[void SWorldFlushWorldCreationList()
+{
+    SGame & tSGame = SGameManager::GameGet();
+    while (tSGame.ptSWorldGlobals->listWorldsToCreate.Count() > 0)
+        SWorldCreateUpdate(TRUE);]=]
+    [=[namespace Blizzard { namespace Process { void Sleep(uint32); } }
+void SWorldFlushWorldCreationList()
+{
+    SGame & tSGame = SGameManager::GameGet();
+    while (tSGame.ptSWorldGlobals->listWorldsToCreate.Count() > 0)
+    {
+        SWorldCreateUpdate(TRUE);
+        if (tSGame.ptSWorldGlobals->listWorldsToCreate.Count() > 0)
+        {
+            SWorld * ptSWorldWaiting = SWorldTryToGet(tSGame.ptSWorldGlobals->listWorldsToCreate.GetHead().idSWorld);
+            if (ptSWorldWaiting && ptSWorldWaiting->eCreateStage == SWORLD_CREATE_PRELOADING)
+                Blizzard::Process::Sleep(1);
+        }
+    }]=])
 
 # Pipelines made ahead (Metal only): each shader pass is told to the renderer as it is loaded
 # (src/mods/shader_passes.cpp, docs/SHADERS.md).
