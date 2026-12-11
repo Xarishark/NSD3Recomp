@@ -320,6 +320,8 @@ static const char * const kD3ModGameplayRows[][3] = {
      "Identifying items and reading the Book of Cain take no time."},
     {"Instant crafting", "item qol InstantCraft",
      "The blacksmith, the Mystic and Kanai's Cube skip their waits."},
+    {"Instant gem upgrades", "item qol InstantGemUpgrade",
+     "Each legendary gem upgrade at Urshi finishes at once, without the animation or Continue."},
     {"Free Kanai's Cube recipes", "item qol FreeCube",
      "Cube recipes keep their materials and gold."},
     {"Gem upgrades always succeed", "item qol GemUpgrade",

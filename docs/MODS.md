@@ -393,6 +393,9 @@ the stash. Choose mods in the game.
   - `InstantPortal`: Town Portal skips its 3-second channel.
   - `InstantIdentify`: identifying an item, and reading the Book of Cain, take no time.
   - `InstantCraft`: the blacksmith, the Mystic and Kanai's Cube skip their waits.
+  - `InstantGemUpgrade`: each legendary gem upgrade at the Urshi shows its result at once,
+    without the upgrade animation or the Continue press, and the gem stays picked so the
+    next press upgrades it again (issue #282). Off by default.
   - `FreeCube`: Cube recipes keep their materials and gold. You still need them to
     start the recipe, and the item a recipe changes is still used up.
   - `GemUpgrade`: legendary gem upgrades at the Urshi always succeed.

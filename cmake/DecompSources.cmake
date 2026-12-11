@@ -3277,6 +3277,9 @@ d3_patch_source("X/Client/UserInterface/Controls/UITextControl.cpp"
 #   InstantPortal  Town Portal skips its 3-second channel;
 #   InstantIdentify  identifying an item, and the Book of Cain, take no time;
 #   InstantCraft   the blacksmith, the Mystic and Kanai's Cube skip their wait;
+#   InstantGemUpgrade  each legendary gem upgrade at the Urshi shows its result at once,
+#                  without the animation or the Continue press, and the gem stays picked for
+#                  the next upgrade (issue #282);
 #   FreeCube       Kanai's Cube recipes keep their materials and gold (you still need
 #                  them to start; the item being changed is still used up);
 #   GemUpgrade     legendary gem upgrades at the Urshi always succeed;
@@ -3311,17 +3314,17 @@ d3_patch_source("X/Client/UserInterface/Controls/UITextControl.cpp"
 #   MysticStoryOrder  in the story (not adventure mode) the Mystic stays away until Act V,
 #                  where she joins after her rescue, as before 2.x made her account-wide
 #                  and put her in every act's town from Act I.
-set(D3_MOD_QOL "" CACHE STRING "Mod: quality-of-life tweaks (InstantPortal, InstantIdentify, InstantCraft, FreeCube, GemUpgrade, GemMax, AnySocket, AnySlot, NoUniqueEquip, AutoPickup, AutoPickupAll, NoAchievementPopups, QuietStart, NoAutosaveNotice, NoTargetBar, NoHUD, NoHitFlash, HoldRepeat, CoopEffects, MysticStoryOrder; comma-separated); empty for off")
+set(D3_MOD_QOL "" CACHE STRING "Mod: quality-of-life tweaks (InstantPortal, InstantIdentify, InstantCraft, InstantGemUpgrade, FreeCube, GemUpgrade, GemMax, AnySocket, AnySlot, NoUniqueEquip, AutoPickup, AutoPickupAll, NoAchievementPopups, QuietStart, NoAutosaveNotice, NoTargetBar, NoHUD, NoHitFlash, HoldRepeat, CoopEffects, MysticStoryOrder; comma-separated); empty for off")
 string(REPLACE "," ";" _options "${D3_MOD_QOL}")
 foreach(_option IN LISTS _options)
-    if(NOT _option MATCHES "^(InstantPortal|InstantIdentify|InstantCraft|FreeCube|GemUpgrade|GemMax|AnySocket|AnySlot|NoUniqueEquip|AutoPickup|AutoPickupAll|NoAchievementPopups|QuietStart|NoAutosaveNotice|NoTargetBar|NoHUD|NoHitFlash|HoldRepeat|CoopEffects|MysticStoryOrder)$")
-        message(FATAL_ERROR "D3_MOD_QOL: unknown option '${_option}' (InstantPortal, InstantIdentify, InstantCraft, FreeCube, GemUpgrade, GemMax, AnySocket, AnySlot, NoUniqueEquip, AutoPickup, AutoPickupAll, NoAchievementPopups, QuietStart, NoAutosaveNotice, NoTargetBar, NoHUD, NoHitFlash, HoldRepeat, CoopEffects, MysticStoryOrder)")
+    if(NOT _option MATCHES "^(InstantPortal|InstantIdentify|InstantCraft|InstantGemUpgrade|FreeCube|GemUpgrade|GemMax|AnySocket|AnySlot|NoUniqueEquip|AutoPickup|AutoPickupAll|NoAchievementPopups|QuietStart|NoAutosaveNotice|NoTargetBar|NoHUD|NoHitFlash|HoldRepeat|CoopEffects|MysticStoryOrder)$")
+        message(FATAL_ERROR "D3_MOD_QOL: unknown option '${_option}' (InstantPortal, InstantIdentify, InstantCraft, InstantGemUpgrade, FreeCube, GemUpgrade, GemMax, AnySocket, AnySlot, NoUniqueEquip, AutoPickup, AutoPickupAll, NoAchievementPopups, QuietStart, NoAutosaveNotice, NoTargetBar, NoHUD, NoHitFlash, HoldRepeat, CoopEffects, MysticStoryOrder)")
     endif()
 endforeach()
 set(_ui "X/Client/UserInterface/Console")
 set(_crafting "X/Server/Crafting/SItemCrafting.cpp")
 # Each tweak's test, as patched-in C++.
-foreach(_option InstantPortal InstantIdentify InstantCraft FreeCube GemUpgrade GemMax AnySocket AnySlot NoUniqueEquip AutoPickup AutoPickupAll NoAchievementPopups QuietStart NoAutosaveNotice NoTargetBar NoHUD NoHitFlash HoldRepeat CoopEffects MysticStoryOrder)
+foreach(_option InstantPortal InstantIdentify InstantCraft InstantGemUpgrade FreeCube GemUpgrade GemMax AnySocket AnySlot NoUniqueEquip AutoPickup AutoPickupAll NoAchievementPopups QuietStart NoAutosaveNotice NoTargetBar NoHUD NoHitFlash HoldRepeat CoopEffects MysticStoryOrder)
     set(_qol_${_option} "d3_mod_has(\"qol\", \"${_option}\")")
 endforeach()
 # InstantPortal: the Town Portal button starts the Stone of Recall power. Its start effect
@@ -3347,6 +3350,22 @@ d3_patch_source("${_ui}/UIConsoleInventoryView.cpp"
 d3_patch_source("${_ui}/UIConsoleJewelUpgrade.cpp"
     --replace "static const uint32 IDENTIFYING_DURATION = 150$<SEMICOLON>"
               "#define IDENTIFYING_DURATION (${_qol_InstantIdentify} ? 1u : 150u)")
+# InstantGemUpgrade (issue #282): the Urshi's upgrade animation (a storyboard) plays until
+# its end shows the result, then the rank reveal plays and the player presses Continue. With
+# the mod the server's answer skips both storyboards to their end (their end callbacks still
+# show the result, its sound and its effect) and the gem stays picked, so the next press
+# upgrades again. If no answer comes (the server refused), the animation runs as usual. The
+# screen's update goes back to the list once no upgrades are left or the gem is at its top
+# rank (read there, after the server's attributes have arrived, not with the answer).
+d3_patch_source("${_ui}/UIConsoleJewelUpgrade.cpp"
+    --replace "    sgptJewelUpgradeGlobals->eState = bUpgraded ? JewelUpgradeState::UPGRADE_SUCCEEDED : JewelUpgradeState::UPGRADE_FAILED$<SEMICOLON>"
+              "    sgptJewelUpgradeGlobals->eState = bUpgraded ? JewelUpgradeState::UPGRADE_SUCCEEDED : JewelUpgradeState::UPGRADE_FAILED$<SEMICOLON> if (${_qol_InstantGemUpgrade}) { UI_GetStoryboardFromID(UISTORYBOARD_JEWEL_UPGRADE_ONUPGRADE).SkipToEnd()$<SEMICOLON> }"
+    --replace "    tRankRevealStoryboard.SetOnEndCallback(sOnRankRevealStoryboardEnded)$<SEMICOLON>"
+              "    tRankRevealStoryboard.SetOnEndCallback(sOnRankRevealStoryboardEnded)$<SEMICOLON> if (${_qol_InstantGemUpgrade}) { tRankRevealStoryboard.SkipToEnd()$<SEMICOLON> }"
+    --replace "    sgptJewelUpgradeGlobals->eState = JewelUpgradeState::WAITING_TO_CONTINUE$<SEMICOLON>"
+              "    sgptJewelUpgradeGlobals->eState = ${_qol_InstantGemUpgrade} ? JewelUpgradeState::CONFIRMING_GEM : JewelUpgradeState::WAITING_TO_CONTINUE$<SEMICOLON>"
+    --replace "    UI_GetWindowFromID(UIWND_JEWEL_UPGRADE_FOCUS_HIGHLIGHT).SetActive(bShowHighlight)$<SEMICOLON>"
+              "    UI_GetWindowFromID(UIWND_JEWEL_UPGRADE_FOCUS_HIGHLIGHT).SetActive(bShowHighlight)$<SEMICOLON> if (${_qol_InstantGemUpgrade} && sgptJewelUpgradeGlobals->eState == JewelUpgradeState::CONFIRMING_GEM) { ActorCommonData * ptACDGem = ACDTryToGet(sGetSelectedItem())$<SEMICOLON> if (!ptACDGem || UIJewelUpgrade::IsJewelMaxRank(*ptACDGem) || UIJewelUpgrade::GetNumUpgradesLeftForPlayer(ptPlayer) <= 0) { sGoBack()$<SEMICOLON> } }")
 # InstantCraft: all client-side waits; the server crafts as soon as it is asked.
 d3_patch_source("${_ui}/UIConsoleBlacksmith.cpp"
     --replace "const uint32 PlayerBlacksmithScreen::CRAFTING_DURATION = 150$<SEMICOLON>"
