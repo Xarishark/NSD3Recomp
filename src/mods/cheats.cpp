@@ -29,6 +29,16 @@
 //                          "spawn X1_LR_Boss_MorluSpellcaster_Ice boss": Rime, the ice
 //                          Morlu rift guardian the BlizzCon 2017 rift's encounter names
 //       asset spawn|slam|cancel|auto|hold   private Asset Studio actor test
+//       effect <group> [every <seconds>]
+//                          play an effect group (by its SNO name) on the hero, once or every so
+//                          many seconds: a new effect made in the Asset Studio, on its hardpoint
+//       effect stop        stop repeating it
+//       skill <power> [<slot> [<rune>]]
+//                          put a skill on the hero's skill slot 0-5 (default 0) with rune A-E
+//                          (default none), as a quest script does (PlayerAssignSkillToSlot): a
+//                          new skill made in the Asset Studio, by its Power's SNO name
+//       numbers on|off     show or hide floating damage numbers (the game options' Damage
+//                          Numbers box), for a skill test's pictures
 //       warden <command>                   legacy alias for asset
 //       fight <actor> <actor> [distance [at <x> <y>]]
 //                          two monsters, on either side of the hero or of world spot x, y
@@ -50,6 +60,7 @@
 // The game answers in <save>/cheats/status.json and lists every item, with its in-game
 // name, in <save>/cheats/items.json.
 #include "X/Common/ActorCommonData.h"
+#include "X/Client/Definitions/PreferencesDefinition.h"
 #include "X/Common/AnimPlayer.h"
 #include "X/Server/Powers/PowerAPI.h"
 #include "X/Server/Powers/PowerHelper.h"
@@ -64,6 +75,7 @@
 #include "X/Server/Crafting/SItemCrafting.h"
 #include "X/Server/LuaScript/ScriptUtil.h"
 #include "X/Server/Actors/Actors.h"
+#include "X/Server/Actors/ActorEffect.h"
 #include "X/Common/Monsters.h"
 #include "X/Common/SNO/SNOFiles.h"
 #include "X/Common/GameTemplate.h"
@@ -587,6 +599,41 @@ void Fight(ActorCommonData & tHero, const char * szA, const char * szB, float fl
 // been sent to yet (so a repeated goto tours a level's monsters); false when there is none.
 std::set<ACDID> gVisited;
 unsigned gGotoEvery;  // updates between gotos, 0 for none
+
+// effect: an effect group played on the hero, as a power's contact frame plays one
+// (ACDPlayEffect with EFFECT_PLAY_EFFECT_GROUP), once or every gEffectEvery updates.
+SNO gsnoEffect = SNO_NONE;
+unsigned gEffectEvery;
+
+bool PlayEffect(ActorCommonData & tHero, const char * szName)
+{
+    const SNO sno = SNOFileLookupGUID(EFFECTGROUP_SNO, szName);
+    if (sno == SNO_NONE)
+    {
+        Say(std::string("no effect group named ") + szName);
+        return false;
+    }
+    gsnoEffect = sno;
+    ACDPlayEffect(tHero.id, (EffectType)33, sno, tHero.id);  // EFFECT_PLAY_EFFECT_GROUP
+    Say(std::string("played effect ") + szName);
+    return true;
+}
+// skill: the hero's skill slot nSlot gets power szName with rune eRune (-1 for none), through
+// the same server call quest scripts make (SPlayerSwitchActiveSkills underneath).
+void AssignSkill(ActorCommonData & tHero, const char * szName, int nSlot, int eRune)
+{
+    if (SNOFileLookupGUID(POWER_SNO, szName) == SNO_NONE)
+    {
+        Say(std::string("no power named ") + szName);
+        return;
+    }
+    PlayerAssignSkillToSlot(tHero.id, szName, (RuneType)eRune, nSlot);
+    const CRefString sNow = PlayerGetSkillInSlot(tHero.id, nSlot);
+    char szSay[256];
+    snprintf(szSay, sizeof(szSay), "skill slot %d: %s, rune %c", nSlot, sNow.str(),
+             eRune < 0 ? '-' : 'A' + eRune);
+    Say(szSay);
+}
 // <szWhat>: "elite" for champions, rares and uniques only, or a part of an actor's name, monster or not.
 bool Goto(ActorCommonData & tHero, const char * szWhat = "")
 {
@@ -846,6 +893,39 @@ void Run(const char * szLine, Player & tPlayer, ACDID idACDPlayer, ActorCommonDa
         wpAt.x = flX;
         wpAt.y = flY;
         Fight(tACD, szName, szOther, (float)(nValue > 0 ? nValue : 40), bAt ? &wpAt : NULL);
+    }
+    else if (strcmp(szLine, "effect stop") == 0)
+    {
+        gEffectEvery = 0;
+        Say("effect stopped");
+    }
+    else if (sscanf(szLine, "effect %127s every %d", szName, &nValue) == 2 && nValue > 0)
+    {
+        gEffectEvery = PlayEffect(tACD, szName) ? (unsigned)nValue * 60 : 0;
+    }
+    else if (sscanf(szLine, "effect %127s", szName) == 1)
+    {
+        gEffectEvery = 0;
+        PlayEffect(tACD, szName);
+    }
+    else if (strcmp(szLine, "numbers on") == 0 || strcmp(szLine, "numbers off") == 0)
+    {
+        const BOOL bOn = strcmp(szLine, "numbers on") == 0;
+        Prefs::GetMutableGameplayPrefs().SetShowDamageNumbers(bOn);
+        // The server's copy, which the client sends when it joins (CPlayerSendPrefsToServer):
+        // bit 0x2 is "show damage numbers".
+        if (Player * ptPlayer = ACDGetControllingPlayer(tACD.id))
+            ptPlayer->dwServerSidePrefFlags = bOn ? (ptPlayer->dwServerSidePrefFlags | 0x2)
+                                                  : (ptPlayer->dwServerSidePrefFlags & ~0x2u);
+        Say(bOn ? "damage numbers on" : "damage numbers off");
+    }
+    else if (sscanf(szLine, "skill %127s", szName) == 1)
+    {
+        int nSlot = 0;
+        char szRune[2] = "";
+        sscanf(szLine, "skill %*s %d %1s", &nSlot, szRune);
+        const int eRune = szRune[0] >= 'A' && szRune[0] <= 'E' ? szRune[0] - 'A' : -1;
+        AssignSkill(tACD, szName, std::max(0, std::min(nSlot, 5)), eRune);
     }
     else if (strncmp(szLine, "asset ", 6) == 0)
     {
@@ -1279,6 +1359,11 @@ void D3ModCheatsUpdate()
     if (gGotoEvery && ++s_nGotoUpdates % gGotoEvery == 0 && !Goto(*ptACD))
     {
         gGotoEvery = 0;
+    }
+    static unsigned s_nEffectUpdates;
+    if (gEffectEvery && gsnoEffect != SNO_NONE && ++s_nEffectUpdates % gEffectEvery == 0)
+    {
+        ACDPlayEffect(ptACD->id, (EffectType)33, gsnoEffect, ptACD->id);
     }
 
     bool changed = false;
