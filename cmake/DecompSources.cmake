@@ -3053,7 +3053,11 @@ d3_patch_source("X/Server/SHireling.cpp" --append "#include \"${PROJECT_SOURCE_D
 # Every follower out gets one, in the game's order (Templar, Scoundrel, Enchantress), so they keep
 # their places when the follower screen switches. The first has slot 2, at the top left, as in the
 # game. The others borrow slots 1 and 3, which the game has at the bottom right (on the minimap)
-# and the top right: their frames are moved below the first, and back once followers leave them.
+# and the top right, and put back once followers leave them. Those frames are laid out
+# differently inside (the shadow behind the name sits elsewhere, issue #294), so a borrowed frame
+# takes slot 2's layout: every window in it goes where its twin in slot 2's frame is (the window
+# at the same place in the child lists), moved down. If the two frames are not built the same,
+# only the frame moves, so the portraits line up.
 d3_patch_source_lines("X/Client/UserInterface/Console/UIConsoleHUD.cpp"
     [=[void UpdateForHireling(
     Player * ptPlayer,
@@ -3062,39 +3066,137 @@ d3_patch_source_lines("X/Client/UserInterface/Console/UIConsoleHUD.cpp"
     DisplayInfo & tInfo = sgtHUDGlobals.tMultiPlayers[HIRELING_HUD_SLOT];]=]
     [=[static int32 snD3FollowerHUDSlot = HIRELING_HUD_SLOT;
 static const int32 scarnD3FollowerSlots[3] = { HIRELING_HUD_SLOT, 1, 3 };
+static const int32 scnD3FollowerSavedMax = 64;
+struct D3FollowerSavedWindow {
+    UIID id;
+    Vector2D vecTL;
+    Vector2D vecDim;
+};
+static D3FollowerSavedWindow s_aarD3FollowerSaved[3][scnD3FollowerSavedMax];
+static int32 s_anD3FollowerSaved[3];
+
+// TRUE when the windows under idA and idB are built the same (child counts and kinds match).
+static BOOL sD3FollowerTwins(const UIID & idA, const UIID & idB, int32 nDepth, int32 & nWindows) {
+    UIWindow & tA = UI_GetWindowFromID(idA);
+    UIWindow & tB = UI_GetWindowFromID(idB);
+    const UIControlItemArray & listA = tA.GetChildList();
+    const UIControlItemArray & listB = tB.GetChildList();
+    nWindows++;
+    if (listA.size() != listB.size() || nDepth > 6 || nWindows > scnD3FollowerSavedMax) {
+        return FALSE;
+    }
+    for (uint32 i = 0; i < listA.size(); i++) {
+        const BOOL bWindowA = UI_GetControlFromID(listA[i].id).IsType(UIT_WINDOW);
+        const BOOL bWindowB = UI_GetControlFromID(listB[i].id).IsType(UIT_WINDOW);
+        if (bWindowA != bWindowB) {
+            return FALSE;
+        }
+        if (bWindowA && !sD3FollowerTwins(listA[i].id, listB[i].id, nDepth + 1, nWindows)) {
+            return FALSE;
+        }
+    }
+    return TRUE;
+}
+
+static void sD3FollowerSave(int32 nAt, const UIID & idWindow) {
+    if (s_anD3FollowerSaved[nAt] >= scnD3FollowerSavedMax) {
+        return;
+    }
+    D3FollowerSavedWindow & tSaved = s_aarD3FollowerSaved[nAt][s_anD3FollowerSaved[nAt]++];
+    tSaved.id = idWindow;
+    UI_GetWindowFromID(idWindow).GetRelativePosition(tSaved.vecTL, tSaved.vecDim);
+    const UIControlItemArray & list = UI_GetWindowFromID(idWindow).GetChildList();
+    for (uint32 i = 0; i < list.size(); i++) {
+        if (UI_GetControlFromID(list[i].id).IsType(UIT_WINDOW)) {
+            sD3FollowerSave(nAt, list[i].id);
+        }
+    }
+}
+
+// Puts idTo (and the windows in it) where idFrom is, flDY lower.
+static void sD3FollowerCopyPlace(const UIID & idFrom, const UIID & idTo, float flDY) {
+    UIWindow & tFrom = UI_GetWindowFromID(idFrom);
+    UIWindow & tTo = UI_GetWindowFromID(idTo);
+    Rect2D rectFrom, rectTo;
+    tFrom.GetWindowRect(rectFrom);
+    tTo.GetWindowRect(rectTo);
+    if (Math::Abs(rectFrom.Width() - rectTo.Width()) > 0.5f || Math::Abs(rectFrom.Height() - rectTo.Height()) > 0.5f) {
+        Vector2D vecTL, vecDim;
+        tTo.GetRelativePosition(vecTL, vecDim);
+        vecDim.Set(rectFrom.Width(), rectFrom.Height());
+        tTo.SetRelativePosition(vecTL, vecDim);
+        tTo.GetWindowRect(rectTo);
+    }
+    const float flMoveX = rectFrom.left - rectTo.left;
+    const float flMoveY = rectFrom.top + flDY - rectTo.top;
+    if (Math::Abs(flMoveX) > 0.5f || Math::Abs(flMoveY) > 0.5f) {
+        Vector2D vecTL;
+        vecTL.x = rectTo.left + flMoveX;
+        vecTL.y = rectTo.top + flMoveY;
+        tTo.MoveTo(vecTL);
+    }
+    const UIControlItemArray & listFrom = tFrom.GetChildList();
+    const UIControlItemArray & listTo = tTo.GetChildList();
+    for (uint32 i = 0; i < listFrom.size() && i < listTo.size(); i++) {
+        if (UI_GetControlFromID(listFrom[i].id).IsType(UIT_WINDOW)) {
+            sD3FollowerCopyPlace(listFrom[i].id, listTo[i].id, flDY);
+        }
+    }
+}
 
 // Puts the frame of scarnD3FollowerSlots[nAt] nAt places below the first, or back where it was.
 static void sD3FollowerFramePlace(int32 nAt, BOOL bFollower) {
     static BOOL s_abMoved[3];
-    static Vector2D s_avecTL[3];
-    static Vector2D s_avecDim[3];
+    static BOOL s_abTwins[3];
     DisplayInfo::OnlineHUD & tHUD = sgtHUDGlobals.tMultiPlayers[scarnD3FollowerSlots[nAt]].tOnline;
     DisplayInfo::OnlineHUD & tFirst = sgtHUDGlobals.tMultiPlayers[HIRELING_HUD_SLOT].tOnline;
-    if (!UI_TestID(tHUD.idMain) || !UI_TestID(tHUD.idHirelingPortrait) || !UI_TestID(tFirst.idHirelingPortrait)) {
+    if (!UI_TestID(tHUD.idMain) || !UI_TestID(tFirst.idMain) || !UI_TestID(tHUD.idHirelingPortrait) || !UI_TestID(tFirst.idHirelingPortrait)) {
         return;
     }
     UIWindow & tFrame = UI_GetWindowFromID(tHUD.idMain);
     if (!bFollower) {
         if (s_abMoved[nAt]) {
-            tFrame.SetRelativePosition(s_avecTL[nAt], s_avecDim[nAt]);
+            for (int32 i = 0; i < s_anD3FollowerSaved[nAt]; i++) {
+                const D3FollowerSavedWindow & tSaved = s_aarD3FollowerSaved[nAt][i];
+                if (UI_TestID(tSaved.id)) {
+                    UI_GetWindowFromID(tSaved.id).SetRelativePosition(tSaved.vecTL, tSaved.vecDim);
+                }
+            }
+            s_anD3FollowerSaved[nAt] = 0;
             s_abMoved[nAt] = FALSE;
         }
         return;
     }
     if (!s_abMoved[nAt]) {
-        tFrame.GetRelativePosition(s_avecTL[nAt], s_avecDim[nAt]);
+        int32 nWindows = 0;
+        s_abTwins[nAt] = sD3FollowerTwins(tFirst.idMain, tHUD.idMain, 0, nWindows);
+        s_anD3FollowerSaved[nAt] = 0;
+        if (s_abTwins[nAt]) {
+            sD3FollowerSave(nAt, tHUD.idMain);
+        } else {
+            sD3FollowerSave(nAt, tHUD.idMain);
+            s_anD3FollowerSaved[nAt] = 1;  // only the frame moves
+        }
+        fprintf(stderr, "followers: HUD slot %d %s slot %d's layout (%d windows)\n", (int)scarnD3FollowerSlots[nAt],
+                s_abTwins[nAt] ? "takes" : "differs from, moving only the frame to", (int)HIRELING_HUD_SLOT, (int)nWindows);
         s_abMoved[nAt] = TRUE;
     }
-    Rect2D rectFirst, rectPortrait, rectFrame;
+    Rect2D rectFirst;
     UI_GetWindowFromID(tFirst.idHirelingPortrait).GetWindowRect(rectFirst);
+    const float flDY = nAt * rectFirst.Height() * 1.15f;
+    if (s_abTwins[nAt]) {
+        sD3FollowerCopyPlace(tFirst.idMain, tHUD.idMain, flDY);
+        return;
+    }
+    Rect2D rectPortrait, rectFrame;
     UI_GetWindowFromID(tHUD.idHirelingPortrait).GetWindowRect(rectPortrait);
     const float flDX = rectFirst.left - rectPortrait.left;
-    const float flDY = rectFirst.top + nAt * rectFirst.Height() * 1.15f - rectPortrait.top;
-    if (Math::Abs(flDX) > 0.5f || Math::Abs(flDY) > 0.5f) {
+    const float flDYFrame = rectFirst.top + flDY - rectPortrait.top;
+    if (Math::Abs(flDX) > 0.5f || Math::Abs(flDYFrame) > 0.5f) {
         tFrame.GetWindowRect(rectFrame);
         Vector2D vecTL;
         vecTL.x = rectFrame.left + flDX;
-        vecTL.y = rectFrame.top + flDY;
+        vecTL.y = rectFrame.top + flDYFrame;
         tFrame.MoveTo(vecTL);
     }
 }
