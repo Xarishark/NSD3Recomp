@@ -6,7 +6,39 @@ player's own PS4 or Switch copy. Android and iOS/iPadOS follow as betas, built o
 own computer from their Switch copy; iOS is sideload only and will never be on the App Store. The `2.6.2` branch, which builds the cartridge version, is kept
 as it is.
 
-## Latest release: v0.4.48
+## Latest release: v0.4.49
+
+Released on 2026-12-11. New since v0.4.48:
+
+- **Frame cap "60 (console)" holds 60 with vsync on**
+  ([#278](https://github.com/loremipsum1077/NSD3Recomp/pull/278), for
+  [#272](https://github.com/loremipsum1077/NSD3Recomp/issues/272)). With vsync on, the default
+  Frame cap let a 120 or 144 Hz display run the game at its own rate while the menu said 60. It
+  now holds 60 with vsync too. Pick **None** if you want the display's rate. Thanks to Davb37 for
+  the report.
+- **Menu Wrap, on by default**
+  ([#280](https://github.com/loremipsum1077/NSD3Recomp/pull/280), for
+  [#275](https://github.com/loremipsum1077/NSD3Recomp/issues/275)). Up on the first entry of a
+  menu list goes to the last, and down on the last goes to the first: Options, Mods pages, main
+  and pause menus and the inventory lists. Only a new press wraps; holding stops at the end. Turn
+  it off with **Menu Wrap** on Mods: User Interface. Thanks to alsettt for the idea.
+- **No crash opening Conquests in Leaderboards**
+  ([#283](https://github.com/loremipsum1077/NSD3Recomp/pull/283), for
+  [#273](https://github.com/loremipsum1077/NSD3Recomp/issues/273)). When the season's conquest
+  list came out empty, moving to the Conquests tab crashed with "invalid memory access at address
+  0x38". The tab now shows "No entries found." instead. Thanks to radnet001 for the crash report.
+- **Compact Inventory fixes**
+  ([#277](https://github.com/loremipsum1077/NSD3Recomp/pull/277), by TheGrogNozzle). The new-item
+  star on BAG category tiles sits in the top-right corner again, the Nephalem Obelisk's rift lists
+  keep their normal layout, and Bag > Cosmetics keeps its four full-height rows.
+- For mod makers, used by D3 Ultimate Eternal Asset Studio
+  ([#271](https://github.com/loremipsum1077/NSD3Recomp/pull/271),
+  [#285](https://github.com/loremipsum1077/NSD3Recomp/pull/285)): zone files can swap a share of
+  their monsters for your own actor (`monster <actor> <percent>`, see `docs/ZONES.md`); the Loose
+  Files mod takes new animation trees, names from `strings.txt` and item icons from `icons.txt`.
+  None of this does anything unless you add those files.
+
+## v0.4.48
 
 Released on 2026-12-11. New since v0.4.47:
 
@@ -1084,7 +1116,7 @@ passes on a clean checkout, not before. Last reviewed 2026-12-05.
 | 5 | In game | Create a hero, enter the first area, move and fight | Done: campaign played into Act V, Adventure Mode and rifts work |
 | 6 | Sound | Music, effects and voice play | Done, with reverb and effects; no voice priorities |
 | 7 | Keeps progress | Saves and settings survive a restart | Done |
-| 8 | Release quality | A full act played without a crash; packaged for players | In progress: releases for every system, installable from RecompLauncher; v0.4.48 released |
+| 8 | Release quality | A full act played without a crash; packaged for players | In progress: releases for every system, installable from RecompLauncher; v0.4.49 released |
 | 9 | More platforms | Linux, then Windows, then phones and tablets | In progress: Windows plays; Linux and the Steam Deck draw in a container, not yet played on real hardware (the Linux setup in v0.4.2 and v0.4.3 was broken, [#27](https://github.com/loremipsum1077/NSD3Recomp/issues/27), fixed in v0.4.4); Android (beta) reaches hero creation in the emulator; iOS (beta, sideload only) runs on an iPhone 18 Pro |
 
 ## 0. Foundations
