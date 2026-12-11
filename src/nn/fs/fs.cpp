@@ -271,10 +271,12 @@ extern "C" bool d3_game_has_file(const char * relative)
 // The game could not open one of its first archives (SNOFiles.cpp sReportMpqOpenError, patched
 // in cmake/DecompSources.cmake), and stops next with "Game check failed: line 7982": which
 // archive, and where it was looked for, so the log says what to fix (issue 290).
-extern "C" void d3_report_archive_error(const char * path)
+void d3_report_archive_error(const char * path)
 {
+    // The game names it with backslashes (data:\CPKs\Common.cpk); the list's keys use '/'.
+    const std::string named = Slashes(path ? path : "");
     std::string resolved;
-    if (!path || !Resolve(path, &resolved))
+    if (!path || !Resolve(named.c_str(), &resolved))
     {
         fprintf(stderr, "fs: could not open the game's archive %s (no such folder mounted)\n", path ? path : "?");
         return;
