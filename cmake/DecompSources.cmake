@@ -4093,6 +4093,12 @@ d3_patch_source_lines("X/Client/UserInterface/Interface/UIGame.cpp"
 d3_patch_source_lines("X/Client/UserInterface/Interface/UIGame.cpp"
     [=[            TextRenderProperties tProps(GlobalSNOGet(cgeDefaultFontForInGameText), FONT_DEFAULT_SIZE, 1.0f, 1.0f);]=]
     [=[            TextRenderProperties tProps(GlobalSNOGet(d3_mod_on("pc_fonts") ? GLOBALSNO_FONT_SERIF : cgeDefaultFontForInGameText), FONT_DEFAULT_SIZE, 1.0f, 1.0f);]=])
+# Issue 309: the 2.6.2 server took Kanai's Cube slots 0-2 only, so a power put in 2.7.7's fourth
+# slot (Shades of the Nephalem theme, ATTRIBUTE_FOURTH_KANAIS_CUBE_SLOT) was dropped before
+# sub_7100506d10's slot-3 check could allow it. Saved data and loadouts already hold four.
+d3_patch_source_lines("X/Server/Network/ServerMessageReceive.cpp"
+    [=[            if ((uint32)ptMessage->nSlot > 2)]=]
+    [=[            if ((uint32)ptMessage->nSlot > 3)]=])
 # Issue 303: 2.7.7's three countdown messages (Echoing Nightmare close, uber realm close, and the
 # script-driven warning countdown that Visions of Enmity uses for "The Vision Ends In:") had no
 # client case in the 2.6.2-based dispatcher, so the client dropped them. Cases as in the 2.7.7
