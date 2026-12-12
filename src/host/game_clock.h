@@ -10,8 +10,8 @@ extern "C" {
 // Returns the time the client is given.
 unsigned long long d3_game_clock(unsigned long long now, unsigned long long smoothed);
 // From sClientCheckClock (X/Client/CGame.cpp): the predicted server time is <error> ticks off
-// after <ticks> client ticks.
-void d3_game_clock_check(float error, unsigned ticks);
+// after <ticks> client ticks. Returns nonzero when the gap should be closed at once (issue 304).
+int d3_game_clock_check(float error, unsigned ticks);
 // The frame log's "clock:" line for the frames since the last call, without a newline; 0 when
 // there were none. Any thread.
 int d3_game_clock_line(char * out, unsigned long size);

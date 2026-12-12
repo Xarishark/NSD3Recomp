@@ -47,6 +47,7 @@ struct Window
     unsigned ticks = 0;         // client ticks
     unsigned catchingUp = 0;    // ticks the predicted server time moved faster than one a tick
     double largestGap = 0;      // ticks between the server's time and the predicted one
+    unsigned snapped = 0;       // gaps closed at once
 };
 
 std::mutex & g_lock = *new std::mutex;
@@ -59,6 +60,21 @@ int Forced()
         return env && *env ? (atoi(env) != 0 ? 1 : 0) : -1;
     }();
     return forced;
+}
+
+// Issue 304. sClientCheckClock closes a gap of 0.01 to 90 ticks by moving the predicted server
+// time on by up to 3 more ticks a tick, so after a hitch (a load over a second slips the
+// client's clock, src/X/Client/CGame.cpp sSlipTheClock) the world runs at up to 4 times speed
+// for a second or so. In steady play the gap stays within about 11 ticks; a gap past this many
+// ticks (a third of a second) is closed at once, as the game already does past 90.
+// D3_CLOCK_SNAP=<ticks> when starting the game changes it, 0 turns it off.
+int SnapTicks()
+{
+    static const int snap = [] {
+        const char * env = getenv("D3_CLOCK_SNAP");
+        return env && *env ? atoi(env) : 20;
+    }();
+    return snap;
 }
 
 } // namespace
@@ -130,11 +146,11 @@ extern "C" unsigned long long d3_game_clock(unsigned long long now, unsigned lon
     return out;
 }
 
-extern "C" void d3_game_clock_check(float error, unsigned ticks)
+extern "C" int d3_game_clock_check(float error, unsigned ticks)
 {
     if (ticks == 0)
     {
-        return;
+        return 0;
     }
     // sClientCheckClock (X/Client/CGame.cpp) moves the predicted server time on by up to 3
     // more ticks a tick while it is off by 0.01 to 90 ticks a tick.
@@ -147,6 +163,13 @@ extern "C" void d3_game_clock_check(float error, unsigned ticks)
         w.catchingUp += ticks;
     }
     w.largestGap = size > w.largestGap ? size : w.largestGap;
+    const int snap = SnapTicks();
+    if (snap > 0 && size > (float)snap && size <= 90.0f * ticks)
+    {
+        w.snapped++;
+        return 1;
+    }
+    return 0;
 }
 
 extern "C" int d3_game_clock_line(char * out, unsigned long size)
@@ -163,8 +186,9 @@ extern "C" int d3_game_clock_line(char * out, unsigned long size)
     }
     snprintf(out, size,
              "clock: %s on %u of %u frames; smoothed clock ahead on %u (up to %.1f ms), behind up to %.1f ms; "
-             "held still %u; %u client ticks, predicted server time catching up on %u (gap up to %.1f ticks)",
+             "held still %u; %u client ticks, predicted server time catching up on %u (gap up to %.1f ticks), "
+             "gap closed at once %u times",
              Forced() == 1 ? "smoothing (D3_CLOCK_SMOOTH=1)" : "time itself", w.raw, w.frames, w.ahead,
-             w.furthestAhead, w.furthestBehind, w.held, w.ticks, w.catchingUp, w.largestGap);
+             w.furthestAhead, w.furthestBehind, w.held, w.ticks, w.catchingUp, w.largestGap, w.snapped);
     return 1;
 }
