@@ -1,0 +1,30 @@
+name: Replay check (source only)
+
+on:
+  pull_request:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: loremipsum1077/NSDiablo3Decomp
+          ref: 7fb600ddbbd3d3fe82b61a59dc0d6056784a4d06
+          path: decomp
+          persist-credentials: false
+      - name: Exercise C++ fixtures and comparison failures (no ELF)
+        env:
+          D3_DECOMP_DIR: decomp
+        run: |
+          python3 -B tools/replay/check.py --candidate-only --decomp "$D3_DECOMP_DIR" --out "$RUNNER_TEMP/replay"
+          python3 -B -m unittest discover -s tools/replay -v
