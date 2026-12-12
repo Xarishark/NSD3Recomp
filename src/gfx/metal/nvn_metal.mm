@@ -4923,6 +4923,15 @@ extern "C" int d3_nvn_metal_start(void)
         g_layer = (__bridge CAMetalLayer *)layer;
         g_layer.device = g_device;
         g_layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
+        // The game's picture is standard sRGB, as the console sends to a TV (#164). With no
+        // colour space the layer's values go to the screen as they are, so a wide-colour
+        // (Display P3) Mac screen showed reds and oranges too strong; tagged sRGB, the system
+        // converts them, as it does for the Vulkan renderer's window (MoltenVK tags it so).
+        if (CGColorSpaceRef srgb = CGColorSpaceCreateWithName(kCGColorSpaceSRGB))
+        {
+            g_layer.colorspace = srgb;
+            CGColorSpaceRelease(srgb);
+        }
         g_layer.framebufferOnly = getenv("D3_SCREENSHOT_WINDOW") ? NO : YES;  // the window's image can be read back
         // Presenting is paced by d3_present_pace (nvn_null.cpp), as the Switch's display does,
         // or with vsync on by the display itself.
