@@ -4125,6 +4125,73 @@ d3_patch_source_lines("X/Client/UserInterface/Interface/UIGame.cpp"
 d3_patch_source_lines("X/Client/UserInterface/Interface/UIGame.cpp"
     [=[            TextRenderProperties tProps(GlobalSNOGet(cgeDefaultFontForInGameText), FONT_DEFAULT_SIZE, 1.0f, 1.0f);]=]
     [=[            TextRenderProperties tProps(GlobalSNOGet(d3_mod_on("pc_fonts") ? GLOBALSNO_FONT_SERIF : cgeDefaultFontForInGameText), FONT_DEFAULT_SIZE, 1.0f, 1.0f);]=])
+# Issue 309: the 2.6.2 server took Kanai's Cube slots 0-2 only, so a power put in 2.7.7's fourth
+# slot (Shades of the Nephalem theme, ATTRIBUTE_FOURTH_KANAIS_CUBE_SLOT) was dropped before
+# sub_7100506d10's slot-3 check could allow it. Saved data and loadouts already hold four.
+d3_patch_source_lines("X/Server/Network/ServerMessageReceive.cpp"
+    [=[            if ((uint32)ptMessage->nSlot > 2)]=]
+    [=[            if ((uint32)ptMessage->nSlot > 3)]=])
+# Issue 303: 2.7.7's three countdown messages (Echoing Nightmare close, uber realm close, and the
+# script-driven warning countdown that Visions of Enmity uses for "The Vision Ends In:") had no
+# client case in the 2.6.2-based dispatcher, so the client dropped them. Cases as in the 2.7.7
+# Switch client (0x71002bfac8, 0x71002c049c, 0x71002bfdbc): same Show call and closing-tick store
+# as SMSG_GREED_REALM_CLOSING, with their own string keys.
+d3_patch_source_lines("X/Client/Network/ClientMessageReceive.cpp"
+    [=[    case SMSG_FORCE_UI_RESET:
+        UI_Reset(false);]=]
+    [=[    case SMSG_SWARM_RIFT_CLOSING:
+        {
+            IntDataMessage * ptMessage = (IntDataMessage *)pMessage;
+            CRefString sDisplay = StringListFetch("General:SwarmRiftClosesWarning");
+            uint32 dwEndTime = (uint32)ptMessage->nData;
+            if (dwEndTime > CGameGetPredictedServerTime())
+            {
+                UICountDown::Show((dwEndTime - CGameGetPredictedServerTime()) / 60.0f, sDisplay.str(), NULL, NULL, FALSE, FALSE, SNO_NONE);
+                CGameGet().ptUIGlobals->dwRiftClosingTick = dwEndTime;
+            }
+        }
+        break;
+
+    case SMSG_UBER_BOSS_WORLD_CLOSING:
+        {
+            UberBosssClosingMessage * ptMessage = (UberBosssClosingMessage *)pMessage;
+            char szKey[64] = "General:UberBossWorldClosesWarning";
+            {
+                char szDigits[12];
+                int nDigits = 0;
+                uint32 dwIndex = (uint32)ptMessage->unk_0c;
+                do { szDigits[nDigits++] = (char)('0' + dwIndex % 10); dwIndex /= 10; } while (dwIndex != 0 && nDigits < 11);
+                size_t nLength = 0;
+                while (szKey[nLength] != 0) ++nLength;
+                while (nDigits > 0 && nLength < sizeof(szKey) - 1) szKey[nLength++] = szDigits[--nDigits];
+                szKey[nLength] = 0;
+            }
+            CRefString sDisplay = StringListFetch(szKey);
+            uint32 dwEndTime = (uint32)ptMessage->unk_08;
+            if (dwEndTime > CGameGetPredictedServerTime())
+            {
+                UICountDown::Show((dwEndTime - CGameGetPredictedServerTime()) / 60.0f, sDisplay.str(), NULL, NULL, FALSE, FALSE, SNO_NONE);
+                CGameGet().ptUIGlobals->dwRiftClosingTick = dwEndTime;
+            }
+        }
+        break;
+
+    case SMSG_WARNING_COUNTDOWN_NOTIFY:
+        {
+            WarningCountdownNotificationMessage tMessage = *(WarningCountdownNotificationMessage *)pMessage;
+            tMessage.unk_0c[sizeof(tMessage.unk_0c) - 1] = 0;
+            uint32 dwEndTime = (uint32)tMessage.unk_08;
+            if (dwEndTime > CGameGetPredictedServerTime())
+            {
+                CRefString sDisplay = StringListFetch(tMessage.unk_0c);
+                UICountDown::Show((dwEndTime - CGameGetPredictedServerTime()) / 60.0f, sDisplay.str(), NULL, NULL, FALSE, FALSE, SNO_NONE);
+                CGameGet().ptUIGlobals->dwRiftClosingTick = dwEndTime;
+            }
+        }
+        break;
+
+    case SMSG_FORCE_UI_RESET:
+        UI_Reset(false);]=])
 # Shrine/pool reflection tags use serif at size 12 when PC Fonts is on
 # (serif 16 renders much larger than sans-serif 16, as in the world-label fix below).
 d3_patch_source_lines("X/Client/Network/ClientMessageReceive.cpp"
