@@ -390,7 +390,7 @@ static const char * const kD3ModGameplayRows[][3] = {
     {"Console bonus items", "on bonus_items",
      "The consoles' pre-order, promo and collector's rewards, and 3 more hero slots."},
     {"amiibo", "set amiibo -=off|any=any figure|goblin=Loot Goblin",
-     "Switch data: a pretend amiibo reader, so the Legendary Portal Device works. A scan reads this figure."},
+     "Switch data: a pretend amiibo reader, and a Legendary Portal Device for heroes without one. A scan reads this figure."},
     {"Adventure Mode from the start", "on adventure_mode",
      "Every hero can pick Adventure Mode without finishing the story first."},
     {"Unlock all cosmetics", "on all_cosmetics",
