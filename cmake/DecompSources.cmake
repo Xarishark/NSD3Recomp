@@ -3304,6 +3304,38 @@ d3_patch_source_lines("X/Client/UserInterface/Console/OnlineActions.cpp" [=[BOOL
         return FALSE;
     if (bSeasonal)]=])
 
+# Any class equips any item (setting any_class_gear; issue #274): every item type carries a
+# "usable by" bit per class and per follower. With the setting on, the equip checks skip them so
+# a Necromancer can hold a flail and a Templar a bow; level, slot and dual-wield rules stay.
+# Only the equip/use checks are patched: ItemMeetsOwnerClassRestrictions itself still drives
+# smart loot, class affixes and the "<Class> only" tooltip line. ItemOwnerMeetsRequirements is
+# the player's equip check (server, inventory filters, fast equip, mail); ACDInventoryCanUseItem
+# the use check; ACDInventoryItemAllowedInSlot the follower one; the armory skips gear it thinks
+# the class can't wear when it puts a loadout on. A class with no animation for a weapon type
+# plays its nearest one, so some swings look odd. In co-op the host's setting rules.
+d3_patch_source_lines("X/Common/Items.cpp" [=[    PlayerClass ePlayerClass = PlayerGetPlayerClass(tACDOwner.id);
+    if (!ItemMeetsOwnerClassRestrictions(tACDItem.hGB.gbid, ePlayerClass, FALSE))
+    {
+        if (pOutError)
+            *pOutError = GAMEERROR_IARESULT_PLAYER_IS_WRONG_CLASS_FOR_ITEM;]=] [=[    PlayerClass ePlayerClass = PlayerGetPlayerClass(tACDOwner.id);
+    if (!d3_mod_on("any_class_gear") && !ItemMeetsOwnerClassRestrictions(tACDItem.hGB.gbid, ePlayerClass, FALSE))
+    {
+        if (pOutError)
+            *pOutError = GAMEERROR_IARESULT_PLAYER_IS_WRONG_CLASS_FOR_ITEM;]=])
+d3_patch_source_lines("X/Common/ActorInventory.cpp" [=[    PlayerClass ePlayerClass = PlayerGetPlayerClass(tACDUser.id);
+    if (!ItemMeetsOwnerClassRestrictions(gbidItem, ePlayerClass, FALSE))
+        return FALSE;]=] [=[    PlayerClass ePlayerClass = PlayerGetPlayerClass(tACDUser.id);
+    if (!d3_mod_on("any_class_gear") && !ItemMeetsOwnerClassRestrictions(gbidItem, ePlayerClass, FALSE))
+        return FALSE;]=])
+d3_patch_source_lines("X/Common/ActorInventory.cpp" [=[    if (!ItemUsableByHireling(tACDItem.hGB.gbid, eHireling))
+    {
+        BOOL fSpecialItem]=] [=[    if (!ItemUsableByHireling(tACDItem.hGB.gbid, eHireling) && !d3_mod_on("any_class_gear"))
+    {
+        BOOL fSpecialItem]=])
+d3_patch_source_lines("X/Client/UserInterface/Interface/UIEquipmentManagerCommon.cpp" [=[            ActorCommonData & tACDItem = ACDGet(idACDItem);
+            if (!ItemMeetsOwnerClassRestrictions(tACDItem.hGB.gbid, ePlayerClass, FALSE))]=] [=[            ActorCommonData & tACDItem = ACDGet(idACDItem);
+            if (!d3_mod_on("any_class_gear") && !ItemMeetsOwnerClassRestrictions(tACDItem.hGB.gbid, ePlayerClass, FALSE))]=])
+
 # Local co-op saves (always built; setting coop_saves): SignIn names the player before it asks
 # the user picker for an account, so src/nn/account/account.cpp can answer with the profile
 # bound to that player's controller, each with a save folder of its own, rather than player 1's.
