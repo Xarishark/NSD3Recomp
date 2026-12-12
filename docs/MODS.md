@@ -394,6 +394,15 @@ the stash. Choose mods in the game.
   stays empty. Challenge Rifts open once a hero on the account has cleared a solo
   Greater Rift; the `rifts 70` cheat below does that. `src/mods/challenge.cpp`; turn it
   off with `-DD3_MOD_CHALLENGE=`.
+- `-DD3_MOD_RIFT_CLOSE=5` (setting `rift_close`, Mods: Gameplay > Rift closing time):
+  a Nephalem Rift closes that many seconds (1 to 30) after Orek closes it, instead of the
+  game's 30 (issue #295). The adventure mode conductor's script (X1_OpenWorld) shows the
+  countdown and waits it out from one number, which `src/mods/rift_close.cpp` changes as the
+  script loads, so the countdown on screen and the moment heroes still inside are sent to
+  town always agree. A change applies from the next game. Loot still on the ground when the
+  rift closes is lost, as with 30. Greater Rifts already close at once, as do rifts with one
+  paying player or left by everyone; those stay as they are. Empty or `0` keeps 30; off by
+  default.
 - `-DD3_MOD_QOL=InstantPortal,InstantIdentify,InstantCraft,QuietStart,NoAutosaveNotice`: quality-of-life changes for
   offline play, comma-separated:
   - `InstantPortal`: Town Portal skips its 3-second channel.

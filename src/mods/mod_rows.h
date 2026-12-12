@@ -343,6 +343,8 @@ static const char * const kD3ModGameplayRows[][3] = {
      "The blacksmith, the Mystic and Kanai's Cube skip their waits."},
     {"Instant gem upgrades", "item qol InstantGemUpgrade",
      "Each legendary gem upgrade at Urshi finishes at once, without the animation or Continue."},
+    {"Rift closing time", "set rift_close 0=30 s (the game's)|10=10 s|5=5 s|2=2 s",
+     "How long a Nephalem Rift stays open after Orek closes it. Applies from the next game."},
     {"Free Kanai's Cube recipes", "item qol FreeCube",
      "Cube recipes keep their materials and gold."},
     {"Gem upgrades always succeed", "item qol GemUpgrade",

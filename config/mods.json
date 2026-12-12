@@ -373,6 +373,17 @@
     "pattern": "^[1-9][0-9]{0,2}$"
   },
   {
+    "id": "D3_MOD_RIFT_CLOSE",
+    "title": "Rift closing time",
+    "group": "Gameplay",
+    "description": "How many seconds a Nephalem Rift stays open after Orek closes it, instead of the game's 30: the countdown on screen and the moment heroes still inside are sent to town both follow it. Loot still on the ground then is lost, as with 30. Greater Rifts already close at once.",
+    "type": "choice",
+    "choices": ["0", "10", "5", "2"],
+    "labels": ["30 (the game's)", "10", "5", "2"],
+    "default": "5",
+    "pattern": "^([0-9]|[12][0-9]|30)$"
+  },
+  {
     "id": "D3_MOD_ANCIENTS",
     "title": "Ancient items",
     "group": "Loot",
