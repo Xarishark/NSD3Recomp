@@ -720,12 +720,7 @@ d3_patch_source_lines("X/Common/Game.cpp"
     [=[    dwGameClockTime = (uint32)d3_game_clock(dwGameClockTime, sSmoothGameClockTime(dwGameClockTime));]=])
 d3_patch_source_lines("X/Client/CGame.cpp"
     [=[void sClientCheckClock(uint32 uTicksElapsed) {]=]
-    [=[extern "C" int d3_game_clock_check(float, unsigned); void sClientCheckClock(uint32 uTicksElapsed) { const int nD3ClockSnap = d3_game_clock_check(CGameGlobalsGet().flPredictedTimeDeltaDesired - CGameGlobalsGet().flPredictedTimeDeltaCurrent, uTicksElapsed);]=])
-# Issue 304: a gap the size of a hitch is closed at once instead of run through at up to 4x speed
-# (src/host/game_clock.cpp, d3_game_clock_check says when).
-d3_patch_source_lines("X/Client/CGame.cpp"
-    [=[    if (flABSDelta > flDeltaMax || flABSDelta < flDeltaMin) {]=]
-    [=[    if (flABSDelta > flDeltaMax || flABSDelta < flDeltaMin || nD3ClockSnap) {]=])
+    [=[extern "C" void d3_game_clock_check(float, unsigned); void sClientCheckClock(uint32 uTicksElapsed) { d3_game_clock_check(CGameGlobalsGet().flPredictedTimeDeltaDesired - CGameGlobalsGet().flPredictedTimeDeltaCurrent, uTicksElapsed);]=])
 d3_patch_source("X/Client/Camera/Camera.cpp"
     --replace "    GfxBuildPerspectiveProjectionMatrix(cam.mProjectionUnadjusted, aFOV, flAspectRatio, flNearPlane, flFarPlane, 1)$<SEMICOLON>"
               "    float D3ModTallFOV(float, float)$<SEMICOLON> const Angle aD3FOV = D3ModTallFOV(aFOV, flAspectRatio)$<SEMICOLON>@D3_PATCH_NEWLINE@    GfxBuildPerspectiveProjectionMatrix(cam.mProjectionUnadjusted, aD3FOV, flAspectRatio, flNearPlane, flFarPlane, 1)$<SEMICOLON>"
