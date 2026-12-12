@@ -134,8 +134,8 @@ above). `--launch-options="--set fps_cap=120"` gives the game options each time 
 
 RecompLauncher installs and starts recompiled games. If you use it:
 
-1. Install NSD3Recomp from RecompLauncher. It shows as two games: open **Diablo III: Reaper of
-   Souls – Ultimate Evil Edition (PS4 copy)**.
+1. Install NSD3Recomp from RecompLauncher. When Easy Setup asks which edition you have, pick
+   **Diablo III: Reaper of Souls – Ultimate Evil Edition** (PS4).
 2. Pick your PS4 game folder. Choose its update folder too if it is stored separately somewhere
    else. Leave the update input empty if the update is merged into the game or sits beside it as
    a `-patch` or `-UPDATE` folder.
