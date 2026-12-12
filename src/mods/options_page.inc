@@ -1164,7 +1164,16 @@ void D3ModOptionsToggled(Selection & tSelection, UICheckBox & tCheckbox)
     {
         return;
     }
-    const bool bOn = tCheckbox.IsChecked() != FALSE;
+    bool bOn = tCheckbox.IsChecked() != FALSE;
+    if (strcmp(tRow.szName, "windowed") == 0 && sRowOn(tRow, false) == bOn)
+    {
+        // F11 changed it while this page was open, so the box showed the old value and
+        // pressing it would choose what the window already is: switch from the window's
+        // value instead, so every press moves the window.
+        bOn = !bOn;
+        tCheckbox.SetCheckBoxState(bOn ? TRUE : FALSE, FALSE);
+        tSelection.m_bChecked = bOn ? TRUE : FALSE;
+    }
     if (!bOn && tRow.bSaved && sRowOn(tRow, false) && !sConfirming(tRow))
     {
         static char s_szConfirm[48];

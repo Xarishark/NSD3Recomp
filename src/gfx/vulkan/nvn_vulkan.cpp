@@ -4338,6 +4338,12 @@ VkSwapchainKHR g_swapchain;
 VkFormat g_swapFormat;
 VkExtent2D g_swapExtent;
 std::vector<VkImage> g_swapImages;
+// Counts new swap chains. The touch controls and the overlay menu keep views of the swap
+// chain's images by VkImage; a new swap chain's images can have the old ones' handles (the
+// driver reuses them), so those views are dropped whenever this changes, not only when an
+// image is missing. Drawing through a view of a bigger, gone image lost the device when the
+// window shrank from full screen with the overlay open.
+uint32_t g_swapGeneration;
 std::vector<VkSemaphore> g_rendered;   // one for each of the window's images: its frame is drawn
 VkPresentModeKHR g_presentMode = VK_PRESENT_MODE_FIFO_KHR;
 // The present mode follows the Vsync setting. Without this, toggling Vsync in Options changes
@@ -4576,6 +4582,7 @@ bool MakeSwapchain()
         {
             vkDeviceWaitIdle(g_device);
             d3post::SwapchainChanged();
+            g_swapGeneration++;
             vkDestroySwapchainKHR(g_device, g_swapchain, nullptr);
             g_swapchain = VK_NULL_HANDLE;
             g_swapImages.clear();
@@ -4591,6 +4598,7 @@ bool MakeSwapchain()
     {
         vkDeviceWaitIdle(g_device);
         d3post::SwapchainChanged();
+        g_swapGeneration++;
         vkDestroySwapchainKHR(g_device, g_swapchain, nullptr);
     }
     g_swapchain = made;
@@ -4838,6 +4846,7 @@ struct TouchRenderer {
     HostBuffer uniforms[kMaxFramesInFlight];
     VkFormat format = VK_FORMAT_UNDEFINED;
     std::vector<std::pair<VkImage, VkImageView>> views;
+    uint32_t viewsGeneration = 0;
 } g_touch;
 
 // The pipeline, the label image and the uniform buffer, made at the first frame with the
@@ -5057,6 +5066,15 @@ void TouchDraw(VkCommandBuffer cb, VkImage target)
     }
     TouchRenderer & t = g_touch;
     VkImageView view = VK_NULL_HANDLE;
+    if (t.viewsGeneration != g_swapGeneration)
+    {
+        for (const auto & v : t.views)
+        {
+            vkDestroyImageView(g_device, v.second, nullptr);   // the device waited when the swap chain changed
+        }
+        t.views.clear();
+        t.viewsGeneration = g_swapGeneration;
+    }
     for (const auto & v : t.views)
     {
         if (v.first == target)
@@ -5142,6 +5160,7 @@ struct OverlayRenderer
     bool ready, failed;
     VkFormat format;
     std::vector<std::pair<VkImage, VkImageView>> views;
+    uint32_t viewsGeneration;
 };
 OverlayRenderer g_overlay;
 
@@ -5223,6 +5242,15 @@ void OverlayDraw(VkCommandBuffer cb, VkImage target)
     }
     OverlayRenderer & o = g_overlay;
     VkImageView view = VK_NULL_HANDLE;
+    if (o.viewsGeneration != g_swapGeneration)
+    {
+        for (const auto & v : o.views)
+        {
+            vkDestroyImageView(g_device, v.second, nullptr);   // the device waited when the swap chain changed
+        }
+        o.views.clear();
+        o.viewsGeneration = g_swapGeneration;
+    }
     for (const auto & v : o.views)
     {
         if (v.first == target)
