@@ -221,6 +221,12 @@ void Finalize()
 Result ListDevices(DeviceHandle * handles, int * count, int max)
 {
     std::lock_guard<std::mutex> guard(g_lock);
+    // The game only tries the event (never clears it), and each listing tells the server the
+    // reader was lost: clear it here, or it lists every frame and the scanning portal goes.
+    if (g_availability != nullptr)
+    {
+        nn::os::ClearEvent(&g_availability->event);
+    }
     g_listed = ChosenFigure();
     *count = 0;
     if (g_listed == Figure_None)
