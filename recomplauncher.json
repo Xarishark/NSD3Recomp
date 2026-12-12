@@ -42,9 +42,9 @@
     "done": ["{data}/games.txt"]
   },
   "games": [
-    { "id": "switch", "name": "Diablo III: Eternal Collection (Switch copy)", "inputs": ["switch"],
+    { "id": "switch", "name": "Diablo III: Eternal Collection", "console": "switch", "inputs": ["switch"],
       "args": ["--data={data}/switch", "--game={input:switch}"], "saves": ["{data}/switch/saves"] },
-    { "id": "ps4", "name": "Diablo III: Reaper of Souls – Ultimate Evil Edition (PS4 copy)", "inputs": ["ps4", "update"],
+    { "id": "ps4", "name": "Diablo III: Reaper of Souls – Ultimate Evil Edition", "console": "ps4", "edition_of": "switch", "inputs": ["ps4", "update"],
       "args": ["--data={data}/ps4", "--game={input:ps4}", "--update={input:update}"], "saves": ["{data}/ps4/saves"] }
   ],
   "config": [{ "id": "main", "format": "ini", "file": [{ "path": "{data}/mods.txt" }] }],
