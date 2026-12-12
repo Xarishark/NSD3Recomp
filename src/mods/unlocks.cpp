@@ -14,6 +14,10 @@
 //                  them as bought.
 //   glory          Nephalem Glory (the console's damage bonus from the globes elites drop) stays
 //                  on: started on a hero without it and refreshed before it runs out.
+//   amiibo         (the pretend amiibo reader, src/nn/nfp/nfp.cpp) a hero with neither a Legendary
+//                  Portal Device in the backpack nor one in the stash is given one, as the game's
+//                  scan only works with the device in the backpack. Switch data only; data
+//                  without the item is skipped.
 //
 // The first three are saved with the account, so turning them off keeps what they gave. They are
 // applied when a hero joins a game (D3ModUnlocksOnJoin, from SHero.cpp) and, when turned on in a
@@ -30,6 +34,7 @@
 #include "X/Server/SCosmeticItems.h"
 #include "X/Server/Powers/PowerAPI.h"
 #include "X/Server/Powers/Powers.h"
+#include "X/Server/LuaScript/ScriptUtil.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -130,8 +135,40 @@ void sStashTabs(Player & tPlayer)
     }
 }
 
+void sCountDevice(ACDID idACDItem, InventorySlotType, void * pUserData)
+{
+    const ActorCommonData * ptACD = ACDTryToGet(idACDItem);
+    if (ptACD && ptACD->snoActor == SNOFileLookupGUID(ACTOR_SNO, "Amiibo_Portal_Device"))
+    {
+        ++*(int *)pUserData;
+    }
+}
+
+// Gives the hero a Legendary Portal Device when the amiibo reader is on and it has none.
+void sAmiiboDevice(Player & tPlayer)
+{
+    if (!d3_mod_on("amiibo") || SNOFileLookupGUID(ACTOR_SNO, "Amiibo_Portal_Device") == SNO_NONE)
+    {
+        return;
+    }
+    ActorCommonData * ptACD = ACDTryToGet(tPlayer.idPlayerACD);
+    if (!ptACD)
+    {
+        return;
+    }
+    int nCount = 0;
+    const uint32 dwFlags = (1 << ACDII_CONTAINED_ITEMS) | (1 << ACDII_IGNORE_SOCKET_SLOTS);
+    ACDInventoryIterateItems(*ptACD, SLOT_PLAYER_BACKPACK, dwFlags, sCountDevice, &nCount);
+    ACDInventoryIterateItems(*ptACD, SLOT_PLAYER_SHARED_STASH, dwFlags, sCountDevice, &nCount);
+    if (nCount == 0 && ItemGiveToPlayer(ptACD->id, "AmiiboPortalDevice", NULL, NULL, NULL, NULL, NULL, NULL) != ACDID_INVALID)
+    {
+        fprintf(stderr, "unlocks: gave a Legendary Portal Device (amiibo)\n");
+    }
+}
+
 void sApply(Player & tPlayer)
 {
+    sAmiiboDevice(tPlayer);
     if (d3_mod_on("all_cosmetics"))
     {
         const int n = sLearnAllCosmetics(tPlayer);
