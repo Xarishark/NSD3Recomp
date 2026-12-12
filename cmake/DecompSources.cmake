@@ -3409,6 +3409,19 @@ d3_patch_source("X/Server/LuaScript/LuaScript.cpp"
               "    { void D3ModEventsScript(const ScriptDefinition *)$<SEMICOLON> D3ModEventsScript(ptScriptDef)$<SEMICOLON> } int32 nError = lua_load(ptLuaState, sLuaReader, &tLuaReader, sFileName.str())$<SEMICOLON>")
 list(APPEND D3_DECOMP_SOURCES "${PROJECT_SOURCE_DIR}/src/mods/events.cpp" "${PROJECT_SOURCE_DIR}/src/mods/worldboss.cpp")
 
+# D3_MOD_RIFT_CLOSE=5 (setting rift_close) shortens the 30-second countdown after a Nephalem
+# Rift is closed to that many seconds (1 to 30; empty or 0 keeps the game's 30). The adventure
+# mode conductor's script both shows the countdown and waits it out from one number, which
+# src/mods/rift_close.cpp changes as the script loads, so it applies from the next game.
+set(D3_MOD_RIFT_CLOSE "" CACHE STRING "Mod: seconds a closed Nephalem Rift stays open, 1 to 30 (empty: the game's 30)")
+if(D3_MOD_RIFT_CLOSE AND (NOT D3_MOD_RIFT_CLOSE MATCHES "^[0-9]+$" OR D3_MOD_RIFT_CLOSE GREATER 30))
+    message(FATAL_ERROR "D3_MOD_RIFT_CLOSE must be a number of seconds from 0 to 30, got '${D3_MOD_RIFT_CLOSE}'")
+endif()
+d3_patch_source("X/Server/LuaScript/LuaScript.cpp"
+    --replace "int32 nError = lua_load(ptLuaState, sLuaReader, &tLuaReader, sFileName.str())$<SEMICOLON>"
+              "{ void D3ModRiftCloseScript(const ScriptDefinition *)$<SEMICOLON> D3ModRiftCloseScript(ptScriptDef)$<SEMICOLON> } int32 nError = lua_load(ptLuaState, sLuaReader, &tLuaReader, sFileName.str())$<SEMICOLON>")
+list(APPEND D3_DECOMP_SOURCES "${PROJECT_SOURCE_DIR}/src/mods/rift_close.cpp")
+
 # D3_MOD_THEME (setting theme) turns on a season theme offline (src/mods/theme.cpp). 2.7.7's
 # themes are community buffs that Blizzard's lobby switched on from its Config.txt; the value
 # is the list of buff names it would have sent (CommunityBuff<Name> "1"), comma-separated, e.g.
