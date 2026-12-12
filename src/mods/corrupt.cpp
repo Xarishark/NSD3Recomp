@@ -682,7 +682,9 @@ void D3ModCorruptOnHit(ActorCommonData & tAttacker, ActorCommonData & tTarget, f
     }
 }
 
-// One orange line under the item's properties: which boss's skill it carries.
+// One orange line under the item's properties: which boss's skill it carries, and how
+// often (issue 218). The numbers come from kProcChance and kCooldownSeconds, so the line
+// follows them if they change.
 void D3ModCorruptTooltip(const ActorCommonData & tItem, CRefString & sText)
 {
     if (!d3_mod_start_on("corrupt"))
@@ -695,7 +697,8 @@ void D3ModCorruptTooltip(const ActorCommonData & tItem, CRefString & sText)
         return;
     }
     CRefString sLine;
-    sLine.Format("{icon:bullet} Corrupted: hitting an enemy may unleash %s's %s.\n", kSkills[i].boss, kSkills[i].skill);
+    sLine.Format("{icon:bullet} Corrupted: hitting an enemy has a %d%% chance to unleash %s's %s (%.1f second cooldown).\n",
+                 (int)(kProcChance * 100.0f + 0.5f), kSkills[i].boss, kSkills[i].skill, kCooldownSeconds);
     Set_Text_Color(sLine, FONTCOLOR_ORANGE);
     sText += sLine;
 }
